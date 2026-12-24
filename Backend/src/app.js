@@ -6,6 +6,7 @@ const { getEnv } = require("./config/env");
 const { httpLogger } = require("./common/logger/http");
 const { errorHandler, notFoundHandler } = require("./common/middleware/error-handler");
 const { requestIdMiddleware } = require("./common/middleware/request-id");
+const { authRoutes } = require("./modules/auth/auth.routes");
 const { healthRoutes } = require("./modules/health/health.routes");
 
 const env = getEnv();
@@ -38,6 +39,7 @@ app.use(
 );
 
 app.use(healthRoutes);
+app.use("/api/v1/auth", authRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
