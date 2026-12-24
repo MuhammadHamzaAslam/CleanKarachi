@@ -1,16 +1,16 @@
 
-import "dotenv/config";
 import app from "./app";
 import { connectDatabase } from "./config/database";
+import { getEnv } from "./config/env";
 
-const PORT = Number(process.env["PORT"]) || 4000;
+const env = getEnv();
 
 const startServer = async (): Promise<void> => {
   try {
     await connectDatabase();
 
-    app.listen(PORT, () => {
-      console.log(`CleanCity API running on port ${PORT}`);
+    app.listen(env.PORT, () => {
+      console.log(`CleanCity API running on port ${env.PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server:", error);

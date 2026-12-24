@@ -4,6 +4,9 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
+import { getEnv } from "./config/env";
+
+const env = getEnv();
 
 const app = express();
 
@@ -11,9 +14,7 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: (process.env["CORS_ORIGIN"] || "http://localhost:5173")
-      .split(",")
-      .map((origin) => origin.trim()),
+    origin: env.CORS_ORIGINS,
     credentials: true,
   })
 );
