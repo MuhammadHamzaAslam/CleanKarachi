@@ -8,6 +8,7 @@ const {
   getJobController,
   listClaimedJobsController,
   listNearbyJobsController,
+  releaseJobController,
 } = require("./job.controller");
 const { claimedQuerySchema, nearbyQuerySchema } = require("./job.schemas");
 
@@ -19,5 +20,6 @@ jobRoutes.get("/claimed", citizenOnly, validateRequest({ query: claimedQuerySche
 // Static paths must stay above this one.
 jobRoutes.get("/:id", citizenOnly, validateRequest({ params: idParamsSchema }), getJobController);
 jobRoutes.post("/:id/claim", citizenOnly, validateRequest({ params: idParamsSchema }), claimJobController);
+jobRoutes.post("/:id/release", citizenOnly, validateRequest({ params: idParamsSchema }), releaseJobController);
 
 module.exports = { jobRoutes };

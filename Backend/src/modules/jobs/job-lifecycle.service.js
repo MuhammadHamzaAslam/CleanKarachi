@@ -5,7 +5,7 @@ const { MAX_ACTIVE_CLAIMS, releaseClaimSlot, reserveClaimSlot } = require("../us
 const { ASSIGNEE_TYPES, JOB_STATUSES } = require("./job.constants");
 const { Job } = require("./job.model");
 const { getJobSummary } = require("./job-query.service");
-const { expiredClaimsFilter, isClaimExpired } = require("./job.rules");
+const { activeClaimFilter, expiredClaimsFilter, isClaimExpired } = require("./job.rules");
 const { invalidTransition, transitionJob } = require("./job-transition.service");
 
 const CLAIM_FIELDS = ["volunteerId", "claimedAt"];
@@ -87,4 +87,27 @@ const claimJob = async ({ jobId, volunteerId }) => {
   return getJobSummary(claimed, volunteerId);
 };
 
-module.exports = { claimJob };
+// Only the volunteer holding an unexpired claim matches the guard.
+const releaseJob = async ({ jobId, volunteerId }) => {
+  const released = await withTransaction(async (session) => {
+    await loadJob(jobId, session);
+    const job = await transitionJob(
+      {
+        jobId,
+        from: JOB_STATUSES.CLAIMED,
+        to: JOB_STATUSES.OPEN,
+        guard: activeClaimFilter({ volunteerId, now: new Date() }),
+        set: { assigneeType: null },
+        unset: CLAIM_FIELDS,
+        actorId: volunteerId,
+      },
+      session,
+    );
+    await releaseClaimSlot(volunteerId, session);
+    return job;
+  });
+
+  return getJobSummary(released, volunteerId);
+};
+
+module.exports = { claimJob, releaseJob };

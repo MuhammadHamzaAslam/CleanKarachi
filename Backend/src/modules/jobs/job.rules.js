@@ -30,11 +30,13 @@ const availableJobsFilter = (now) => ({
   ],
 });
 
+// A claim this volunteer still holds.
+const activeClaimFilter = ({ volunteerId, now }) => ({ volunteerId, claimedAt: { $gt: claimCutoff(now) } });
+
 // One volunteer's jobs. An expired claim no longer belongs to them.
 const claimedJobsFilter = ({ volunteerId, status, now }) => ({
-  volunteerId,
   status,
-  ...(status === JOB_STATUSES.CLAIMED ? { claimedAt: { $gt: claimCutoff(now) } } : {}),
+  ...(status === JOB_STATUSES.CLAIMED ? activeClaimFilter({ volunteerId, now }) : { volunteerId }),
 });
 
 const expiredClaimsFilter = ({ volunteerId, now }) => ({
@@ -53,6 +55,7 @@ const visibleJobsFilter = ({ viewerId, now }) => ({
 
 module.exports = {
   CLAIM_DURATION_MS,
+  activeClaimFilter,
   availableJobsFilter,
   claimedJobsFilter,
   expiredClaimsFilter,
