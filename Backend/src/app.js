@@ -8,7 +8,9 @@ const { createRateLimiter } = require("./common/middleware/rate-limit");
 const { requestIdMiddleware } = require("./common/middleware/request-id");
 const { authRoutes } = require("./modules/auth/auth.routes");
 const { healthRoutes } = require("./modules/health/health.routes");
+const { heatRoutes } = require("./modules/heat/heat.routes");
 const { jobRoutes } = require("./modules/jobs/job.routes");
+const { placeRoutes } = require("./modules/places/place.routes");
 const { requestRoutes } = require("./modules/requests/request.routes");
 
 const env = getEnv();
@@ -37,6 +39,8 @@ app.use(healthRoutes);
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/requests", requestRoutes);
 app.use("/api/v1/jobs", jobRoutes);
+app.use("/api/v1/heat", heatRoutes);
+app.use("/api/v1/places", placeRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

@@ -19,4 +19,4 @@ const toPage = (items, { page, limit }) => ({
   meta: { page, limit, hasMore: page < MAX_PAGE && items.length > limit },
 });
 
-module.exports = { MAX_LIMIT, MAX_PAGE, paginationQuery, toPage, toSkip };
+module.exports = { DEFAULT_LIMIT, MAX_LIMIT, MAX_PAGE, paginationQuery, toPage, toSkip };

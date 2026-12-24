@@ -1,6 +1,6 @@
 const { AppError } = require("../../common/errors/app-error");
-const { toGeoPoint } = require("../../common/validation/geo-point.schema");
 const { toPage, toSkip } = require("../../common/validation/pagination.schemas");
+const { findNearby } = require("../../database/nearby");
 const { loadPhotos } = require("../media/media.service");
 const { getPublicReports } = require("../requests/request-lookup.service");
 const { JOB_STATUSES } = require("./job.constants");
@@ -31,24 +31,7 @@ const getJobSummary = async (job, viewerId) => {
 
 const listNearbyJobs = async ({ viewerId, query }) => {
   const now = new Date();
-  const found = await Job.aggregate([
-    {
-      $geoNear: {
-        near: toGeoPoint(query),
-        key: "location",
-        distanceField: "distanceM",
-        maxDistance: query.radiusM,
-        spherical: true,
-        query: availableJobsFilter(now),
-      },
-    },
-    // Equal distances need a tie-break, or pages could repeat items.
-    { $sort: { distanceM: 1, _id: 1 } },
-    { $skip: toSkip(query) },
-    { $limit: query.limit + 1 },
-  ]);
-  const { items, meta } = toPage(found, query);
-
+  const { items, meta } = await findNearby(Job, { filter: availableJobsFilter(now), query });
   return { data: await summarizeJobs(items, { viewerId, now }), meta };
 };
 
