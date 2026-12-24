@@ -1,11 +1,8 @@
-import type { ClientSession } from "mongoose";
-import mongoose from "mongoose";
+const mongoose = require("mongoose");
 
-export const withTransaction = async <T>(
-  work: (session: ClientSession) => Promise<T>,
-): Promise<T> => {
+const withTransaction = async (work) => {
   const session = await mongoose.startSession();
-  let result!: T;
+  let result;
 
   try {
     await session.withTransaction(async () => {
@@ -17,3 +14,5 @@ export const withTransaction = async <T>(
     await session.endSession();
   }
 };
+
+module.exports = { withTransaction };

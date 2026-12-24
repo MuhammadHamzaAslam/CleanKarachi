@@ -1,5 +1,5 @@
-import "dotenv/config";
-import { z } from "zod";
+require("dotenv/config");
+const { z } = require("zod");
 
 const booleanFromEnv = z
   .enum(["true", "false"])
@@ -31,7 +31,7 @@ const optionalSecret = z.preprocess(
   z.string().trim().min(1).optional(),
 );
 
-export const envSchema = z.object({
+const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: portFromEnv,
   MONGODB_URI: z.string().trim().min(1, "MONGODB_URI is required"),
@@ -47,9 +47,7 @@ export const envSchema = z.object({
   DEMO_MODE: booleanFromEnv,
 });
 
-export type AppEnv = z.infer<typeof envSchema>;
-
-export const parseEnv = (source: Record<string, string | undefined>): AppEnv => {
+const parseEnv = (source) => {
   const result = envSchema.safeParse(source);
 
   if (!result.success) {
@@ -59,5 +57,6 @@ export const parseEnv = (source: Record<string, string | undefined>): AppEnv => 
   return result.data;
 };
 
-export const getEnv = (source: Record<string, string | undefined> = process.env): AppEnv =>
-  parseEnv(source);
+const getEnv = (source = process.env) => parseEnv(source);
+
+module.exports = { envSchema, parseEnv, getEnv };

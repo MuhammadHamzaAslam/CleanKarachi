@@ -1,11 +1,10 @@
-
-import app from "./app";
-import { getEnv } from "./config/env";
-import { connectDatabase } from "./database/mongoose";
+const app = require("./app");
+const { getEnv } = require("./config/env");
+const { connectDatabase } = require("./database/mongoose");
 
 const env = getEnv();
 
-const startServer = async (): Promise<void> => {
+const startServer = async () => {
   try {
     await connectDatabase();
 

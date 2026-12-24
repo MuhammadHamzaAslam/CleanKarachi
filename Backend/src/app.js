@@ -1,13 +1,12 @@
-
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import rateLimit from "express-rate-limit";
-import { getEnv } from "./config/env";
-import { httpLogger } from "./common/logger/http";
-import { errorHandler, notFoundHandler } from "./common/middleware/error-handler";
-import { requestIdMiddleware } from "./common/middleware/request-id";
-import { healthRoutes } from "./modules/health/health.routes";
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
+const { getEnv } = require("./config/env");
+const { httpLogger } = require("./common/logger/http");
+const { errorHandler, notFoundHandler } = require("./common/middleware/error-handler");
+const { requestIdMiddleware } = require("./common/middleware/request-id");
+const { healthRoutes } = require("./modules/health/health.routes");
 
 const env = getEnv();
 
@@ -42,4 +41,4 @@ app.use(healthRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-export default app;
+module.exports = app;

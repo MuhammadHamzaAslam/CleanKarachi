@@ -1,12 +1,12 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { requestIdMiddleware } from "../../src/common/middleware/request-id";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { requestIdMiddleware } = require("../../src/common/middleware/request-id");
 
 const createResponse = () => {
-  const headers = new Map<string, string>();
+  const headers = new Map();
   return {
-    locals: {} as Record<string, string>,
-    setHeader(name: string, value: string) {
+    locals: {},
+    setHeader(name, value) {
       headers.set(name.toLowerCase(), value);
     },
     headers,
@@ -16,14 +16,14 @@ const createResponse = () => {
 test("preserves a bounded caller request ID and exposes it in the response", () => {
   const req = {
     headers: { "x-request-id": "client-request-123" },
-    get(name: string) {
+    get(name) {
       return this.headers[name.toLowerCase()];
     },
-  } as never;
+  };
   const res = createResponse();
   let nextCalled = false;
 
-  requestIdMiddleware(req, res as never, () => {
+  requestIdMiddleware(req, res, () => {
     nextCalled = true;
   });
 
@@ -35,13 +35,13 @@ test("preserves a bounded caller request ID and exposes it in the response", () 
 test("replaces an oversized caller request ID with a generated ID", () => {
   const req = {
     headers: { "x-request-id": "x".repeat(129) },
-    get(name: string) {
+    get(name) {
       return this.headers[name.toLowerCase()];
     },
-  } as never;
+  };
   const res = createResponse();
 
-  requestIdMiddleware(req, res as never, () => undefined);
+  requestIdMiddleware(req, res, () => undefined);
 
   assert.equal(typeof res.locals.requestId, "string");
   assert.equal(res.locals.requestId.length, 36);

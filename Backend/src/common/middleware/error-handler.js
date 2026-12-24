@@ -1,13 +1,12 @@
-import type { ErrorRequestHandler, RequestHandler } from "express";
-import { ZodError } from "zod";
-import { AppError, isAppError } from "../errors/app-error";
-import { errorResponse } from "../http/response";
+const { ZodError } = require("zod");
+const { AppError, isAppError } = require("../errors/app-error");
+const { errorResponse } = require("../http/response");
 
-export const notFoundHandler: RequestHandler = (_req, res) => {
+const notFoundHandler = (_req, res) => {
   res.status(404).json(errorResponse("NOT_FOUND", "Resource not found"));
 };
 
-export const errorHandler: ErrorRequestHandler = (error, _req, res) => {
+const errorHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
     res.status(400).json(
       errorResponse(
@@ -27,3 +26,5 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res) => {
   const internalError = new AppError(500, "INTERNAL_ERROR", "An unexpected error occurred", [], false);
   res.status(internalError.statusCode).json(errorResponse(internalError.code, internalError.message));
 };
+
+module.exports = { notFoundHandler, errorHandler };

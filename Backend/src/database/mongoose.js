@@ -1,9 +1,9 @@
-import mongoose from "mongoose";
-import { getEnv } from "../config/env";
+const mongoose = require("mongoose");
+const { getEnv } = require("../config/env");
 
-let connectPromise: Promise<void> | undefined;
+let connectPromise;
 
-export const connectDatabase = async (): Promise<void> => {
+const connectDatabase = async () => {
   if (mongoose.connection.readyState === 1) {
     return;
   }
@@ -22,10 +22,12 @@ export const connectDatabase = async (): Promise<void> => {
   return connectPromise;
 };
 
-export const disconnectDatabase = async (): Promise<void> => {
+const disconnectDatabase = async () => {
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }
 };
 
-export const isDatabaseReady = (): boolean => mongoose.connection.readyState === 1;
+const isDatabaseReady = () => mongoose.connection.readyState === 1;
+
+module.exports = { connectDatabase, disconnectDatabase, isDatabaseReady };

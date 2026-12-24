@@ -1,7 +1,7 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { AppError } from "../../src/common/errors/app-error";
-import { errorResponse, successResponse } from "../../src/common/http/response";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { AppError } = require("../../src/common/errors/app-error");
+const { errorResponse, successResponse } = require("../../src/common/http/response");
 
 test("creates the locked success envelope", () => {
   assert.deepEqual(successResponse({ id: "123" }, { page: 1 }), {

@@ -1,18 +1,9 @@
-import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { z } from "zod";
-import { AppError } from "../errors/app-error";
+const { z } = require("zod");
+const { AppError } = require("../errors/app-error");
 
-type RequestPart = "body" | "params" | "query";
-
-type RequestSchemas = Partial<Record<RequestPart, z.ZodType>>;
-
-export const validateRequest = (schemas: RequestSchemas): RequestHandler => (
-  req: Request,
-  _res: Response,
-  next: NextFunction,
-): void => {
+const validateRequest = (schemas) => (req, _res, next) => {
   try {
-    for (const part of ["body", "params", "query"] as const) {
+    for (const part of ["body", "params", "query"]) {
       const schema = schemas[part];
       if (schema) {
         req[part] = schema.parse(req[part]);
@@ -34,3 +25,5 @@ export const validateRequest = (schemas: RequestSchemas): RequestHandler => (
     next(error);
   }
 };
+
+module.exports = { validateRequest };

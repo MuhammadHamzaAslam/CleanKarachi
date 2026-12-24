@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
-import pinoHttp from "pino-http";
+const { randomUUID } = require("node:crypto");
+const pinoHttp = require("pino-http");
 
-export const httpLogger = pinoHttp({
+const httpLogger = pinoHttp({
   genReqId: (req) => req.headers["x-request-id"]?.toString() || randomUUID(),
   redact: {
     paths: [
@@ -16,3 +16,5 @@ export const httpLogger = pinoHttp({
     censor: "[REDACTED]",
   },
 });
+
+module.exports = { httpLogger };

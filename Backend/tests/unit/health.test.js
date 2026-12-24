@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { getHealthStatus, getReadinessStatus } from "../../src/modules/health/health.service";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { getHealthStatus, getReadinessStatus } = require("../../src/modules/health/health.service");
 
 test("health reports the process as alive", () => {
   const result = getHealthStatus();

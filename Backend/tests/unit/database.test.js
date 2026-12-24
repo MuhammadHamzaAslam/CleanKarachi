@@ -1,7 +1,7 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { ensureIndexes } from "../../src/database/indexes";
-import { disconnectDatabase, isDatabaseReady } from "../../src/database/mongoose";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { ensureIndexes } = require("../../src/database/indexes");
+const { disconnectDatabase, isDatabaseReady } = require("../../src/database/mongoose");
 
 test("database is not ready before a connection is established", () => {
   assert.equal(isDatabaseReady(), false);

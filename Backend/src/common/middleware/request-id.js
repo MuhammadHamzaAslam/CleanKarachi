@@ -1,9 +1,8 @@
-import { randomUUID } from "node:crypto";
-import type { NextFunction, Request, Response } from "express";
+const { randomUUID } = require("node:crypto");
 
 const MAX_REQUEST_ID_LENGTH = 128;
 
-export const requestIdMiddleware = (req: Request, res: Response, next: NextFunction): void => {
+const requestIdMiddleware = (req, res, next) => {
   const suppliedId = req.get("x-request-id")?.trim();
   const requestId = suppliedId && suppliedId.length <= MAX_REQUEST_ID_LENGTH ? suppliedId : randomUUID();
 
@@ -12,3 +11,5 @@ export const requestIdMiddleware = (req: Request, res: Response, next: NextFunct
   res.setHeader("X-Request-Id", requestId);
   next();
 };
+
+module.exports = { requestIdMiddleware };

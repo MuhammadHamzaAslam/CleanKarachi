@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { parseEnv } from "../../src/config/env";
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const { parseEnv } = require("../../src/config/env");
 
 const validSource = {
   MONGODB_URI: "mongodb://localhost:27017/saaf-karachi",
