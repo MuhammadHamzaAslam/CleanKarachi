@@ -1,15 +1,15 @@
 const app = require("./app");
 const { getEnv } = require("./config/env");
 const { ensureIndexes } = require("./database/indexes");
+const { models } = require("./database/models");
 const { connectDatabase } = require("./database/mongoose");
-const { User } = require("./modules/users/user.model");
 
 const env = getEnv();
 
 const startServer = async () => {
   try {
     await connectDatabase();
-    await ensureIndexes([User]);
+    await ensureIndexes(models);
 
     app.listen(env.PORT, () => {
       console.log(`CleanCity API running on port ${env.PORT}`);

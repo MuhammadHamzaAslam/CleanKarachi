@@ -9,7 +9,7 @@ const startTestApi = async () => {
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  const request = async (method, path, { body, token, headers = {} } = {}) => {
+  const request = async (method, path, { body, form, token, headers = {} } = {}) => {
     const response = await fetch(`${baseUrl}${path}`, {
       method,
       headers: {
@@ -17,7 +17,7 @@ const startTestApi = async () => {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
     return { status: response.status, headers: response.headers, body: await response.json() };
   };

@@ -3,7 +3,7 @@ const { AppError } = require("../errors/app-error");
 
 const WINDOW_MS = 15 * 60 * 1000;
 
-const createRateLimiter = (limit) =>
+const createRateLimiter = (limit, options = {}) =>
   rateLimit({
     windowMs: WINDOW_MS,
     limit,
@@ -12,6 +12,11 @@ const createRateLimiter = (limit) =>
     handler: (_req, _res, next) => {
       next(new AppError(429, "RATE_LIMITED", "Too many requests. Please try again later"));
     },
+    ...options,
   });
 
-module.exports = { createRateLimiter };
+// Use after requireAuth. Counts per account, so users behind one IP do not share a limit.
+const createUserRateLimiter = (limit) =>
+  createRateLimiter(limit, { keyGenerator: (req) => req.auth.userId });
+
+module.exports = { createRateLimiter, createUserRateLimiter };

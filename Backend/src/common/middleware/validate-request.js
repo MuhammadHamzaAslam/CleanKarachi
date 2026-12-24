@@ -6,7 +6,13 @@ const validateRequest = (schemas) => (req, _res, next) => {
     for (const part of ["body", "params", "query"]) {
       const schema = schemas[part];
       if (schema) {
-        req[part] = schema.parse(req[part]);
+        // Express 5 exposes req.query through a getter, so plain assignment is ignored.
+        Object.defineProperty(req, part, {
+          value: schema.parse(req[part]),
+          configurable: true,
+          enumerable: true,
+          writable: true,
+        });
       }
     }
     next();

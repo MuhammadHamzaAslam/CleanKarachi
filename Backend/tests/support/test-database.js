@@ -1,10 +1,11 @@
-const { MongoMemoryServer } = require("mongodb-memory-server");
+const { MongoMemoryReplSet } = require("mongodb-memory-server");
 
-// Every integration test file gets its own throwaway MongoDB. These values are
+// Every integration test file gets its own throwaway MongoDB, as a one-member
+// replica set because transactions need one. These values are
 // set before src/ is loaded, and dotenv never overrides them, so the database in
 // a developer's .env is not touched by tests.
 const startTestDatabase = async () => {
-  const mongo = await MongoMemoryServer.create();
+  const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
 
   process.env.NODE_ENV = "test";
   process.env.MONGODB_URI = mongo.getUri("saaf-karachi-test");
@@ -14,10 +15,10 @@ const startTestDatabase = async () => {
 
   const { connectDatabase, disconnectDatabase } = require("../../src/database/mongoose");
   const { ensureIndexes } = require("../../src/database/indexes");
-  const { User } = require("../../src/modules/users/user.model");
+  const { models } = require("../../src/database/models");
 
   await connectDatabase();
-  await ensureIndexes([User]);
+  await ensureIndexes(models);
 
   return {
     stop: async () => {
