@@ -3,7 +3,7 @@ import "dotenv/config";
 import app from "./app";
 import { connectDatabase } from "./config/database";
 
-const PORT = Number(process.env.PORT) || 4000;
+const PORT = Number(process.env["PORT"]) || 4000;
 
 const startServer = async (): Promise<void> => {
   try {
