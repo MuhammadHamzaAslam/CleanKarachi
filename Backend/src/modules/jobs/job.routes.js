@@ -1,18 +1,17 @@
 const { Router } = require("express");
 const { validateRequest } = require("../../common/middleware/validate-request");
+const { idParamsSchema } = require("../../common/validation/id.schemas");
 const { requireAuth, requireRole } = require("../auth/auth.middleware");
 const { USER_ROLES } = require("../users/user.constants");
-const { listNearbyJobsController } = require("./job.controller");
-const { nearbyQuerySchema } = require("./job.schemas");
+const { getJobController, listClaimedJobsController, listNearbyJobsController } = require("./job.controller");
+const { claimedQuerySchema, nearbyQuerySchema } = require("./job.schemas");
 
 const jobRoutes = Router();
+const citizenOnly = [requireAuth, requireRole(USER_ROLES.CITIZEN)];
 
-jobRoutes.get(
-  "/nearby",
-  requireAuth,
-  requireRole(USER_ROLES.CITIZEN),
-  validateRequest({ query: nearbyQuerySchema }),
-  listNearbyJobsController,
-);
+jobRoutes.get("/nearby", citizenOnly, validateRequest({ query: nearbyQuerySchema }), listNearbyJobsController);
+jobRoutes.get("/claimed", citizenOnly, validateRequest({ query: claimedQuerySchema }), listClaimedJobsController);
+// Static paths must stay above this one.
+jobRoutes.get("/:id", citizenOnly, validateRequest({ params: idParamsSchema }), getJobController);
 
 module.exports = { jobRoutes };

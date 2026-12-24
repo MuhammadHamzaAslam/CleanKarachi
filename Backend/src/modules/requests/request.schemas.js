@@ -23,6 +23,4 @@ const createReportBodySchema = z.object({
 
 const listQuerySchema = z.object(paginationQuery);
 
-const requestParamsSchema = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, "Must be a valid id") });
-
-module.exports = { createReportBodySchema, listQuerySchema, requestParamsSchema };
+module.exports = { createReportBodySchema, listQuerySchema };

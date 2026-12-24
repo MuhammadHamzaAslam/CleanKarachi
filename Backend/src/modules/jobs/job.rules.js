@@ -19,13 +19,38 @@ const isClaimable = (job, now) =>
   job.category !== CATEGORIES.HAZARDOUS &&
   (job.status === JOB_STATUSES.OPEN || isClaimExpired(job, now));
 
+const claimCutoff = (now) => new Date(now.getTime() - CLAIM_DURATION_MS);
+
 // The same availability rule as a query (CG-05). Hazardous jobs are listed as a warning.
 const availableJobsFilter = (now) => ({
   kind: REQUEST_TYPES.GARBAGE_REPORT,
   $or: [
     { status: JOB_STATUSES.OPEN },
-    { status: JOB_STATUSES.CLAIMED, claimedAt: { $lte: new Date(now.getTime() - CLAIM_DURATION_MS) } },
+    { status: JOB_STATUSES.CLAIMED, claimedAt: { $lte: claimCutoff(now) } },
   ],
 });
 
-module.exports = { CLAIM_DURATION_MS, availableJobsFilter, getClaimExpiry, isClaimable, isClaimExpired };
+// One volunteer's jobs. An expired claim no longer belongs to them.
+const claimedJobsFilter = ({ volunteerId, status, now }) => ({
+  volunteerId,
+  status,
+  ...(status === JOB_STATUSES.CLAIMED ? { claimedAt: { $gt: claimCutoff(now) } } : {}),
+});
+
+// CG-04: available garbage jobs for every citizen, plus the viewer's own claims.
+const visibleJobsFilter = ({ viewerId, now }) => ({
+  $or: [
+    availableJobsFilter(now),
+    { volunteerId: viewerId, status: { $in: [JOB_STATUSES.CLAIMED, JOB_STATUSES.DONE] } },
+  ],
+});
+
+module.exports = {
+  CLAIM_DURATION_MS,
+  availableJobsFilter,
+  claimedJobsFilter,
+  getClaimExpiry,
+  isClaimable,
+  isClaimExpired,
+  visibleJobsFilter,
+};
