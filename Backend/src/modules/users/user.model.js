@@ -10,6 +10,8 @@ const userSchema = new mongoose.Schema(
     role: { type: String, required: true, enum: Object.values(USER_ROLES) },
     status: { type: String, required: true, enum: Object.values(USER_STATUSES) },
     language: { type: String, required: true, enum: USER_LANGUAGES, default: DEFAULT_LANGUAGE },
+    // Number of jobs the user currently holds (plan I2). Changed only with a claim.
+    activeClaims: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 );

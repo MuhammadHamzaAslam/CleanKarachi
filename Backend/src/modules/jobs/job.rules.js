@@ -37,6 +37,12 @@ const claimedJobsFilter = ({ volunteerId, status, now }) => ({
   ...(status === JOB_STATUSES.CLAIMED ? { claimedAt: { $gt: claimCutoff(now) } } : {}),
 });
 
+const expiredClaimsFilter = ({ volunteerId, now }) => ({
+  volunteerId,
+  status: JOB_STATUSES.CLAIMED,
+  claimedAt: { $lte: claimCutoff(now) },
+});
+
 // CG-04: available garbage jobs for every citizen, plus the viewer's own claims.
 const visibleJobsFilter = ({ viewerId, now }) => ({
   $or: [
@@ -49,6 +55,7 @@ module.exports = {
   CLAIM_DURATION_MS,
   availableJobsFilter,
   claimedJobsFilter,
+  expiredClaimsFilter,
   getClaimExpiry,
   isClaimable,
   isClaimExpired,

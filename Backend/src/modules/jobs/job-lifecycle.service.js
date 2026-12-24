@@ -1,10 +1,11 @@
 const { AppError } = require("../../common/errors/app-error");
 const { withTransaction } = require("../../database/transaction");
 const { CATEGORIES, REQUEST_TYPES } = require("../requests/request.constants");
+const { MAX_ACTIVE_CLAIMS, releaseClaimSlot, reserveClaimSlot } = require("../users/user.service");
 const { ASSIGNEE_TYPES, JOB_STATUSES } = require("./job.constants");
 const { Job } = require("./job.model");
 const { getJobSummary } = require("./job-query.service");
-const { isClaimExpired } = require("./job.rules");
+const { expiredClaimsFilter, isClaimExpired } = require("./job.rules");
 const { invalidTransition, transitionJob } = require("./job-transition.service");
 
 const CLAIM_FIELDS = ["volunteerId", "claimedAt"];
@@ -17,9 +18,10 @@ const loadJob = async (jobId, session) => {
   return job;
 };
 
-// Returns an expired claim to OPEN. Matching claimedAt protects a newer claim.
-const expireClaim = (job, session) =>
-  transitionJob(
+// Returns an expired claim to OPEN and frees the volunteer's slot. Matching
+// claimedAt protects a newer claim.
+const expireClaim = async (job, session) => {
+  await transitionJob(
     {
       jobId: job._id,
       from: JOB_STATUSES.CLAIMED,
@@ -32,6 +34,16 @@ const expireClaim = (job, session) =>
     },
     session,
   );
+  await releaseClaimSlot(job.volunteerId, session);
+};
+
+// Without this, a volunteer with three expired claims could never claim again.
+const expireOwnClaims = async (volunteerId, now, session) => {
+  const expired = await Job.find(expiredClaimsFilter({ volunteerId, now })).session(session).lean();
+  for (const job of expired) {
+    await expireClaim(job, session);
+  }
+};
 
 const assertClaimable = (job, now) => {
   if (job.kind !== REQUEST_TYPES.GARBAGE_REPORT || job.category === CATEGORIES.HAZARDOUS) {
@@ -52,8 +64,12 @@ const claimJob = async ({ jobId, volunteerId }) => {
     const now = new Date();
     const job = await loadJob(jobId, session);
     assertClaimable(job, now);
-    if (job.status === JOB_STATUSES.CLAIMED) {
+    await expireOwnClaims(volunteerId, now, session);
+    if (job.status === JOB_STATUSES.CLAIMED && String(job.volunteerId) !== volunteerId) {
       await expireClaim(job, session);
+    }
+    if (!(await reserveClaimSlot(volunteerId, session))) {
+      throw new AppError(409, "CLAIM_LIMIT_REACHED", `You can hold at most ${MAX_ACTIVE_CLAIMS} active claims`);
     }
 
     return transitionJob(
