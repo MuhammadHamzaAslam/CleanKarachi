@@ -1,5 +1,6 @@
 const { ZodError } = require("zod");
 const { AppError, isAppError } = require("../errors/app-error");
+const { httpLogger } = require("../logger/http");
 const { errorResponse } = require("../http/response");
 
 const notFoundHandler = (_req, res) => {
@@ -15,6 +16,17 @@ const BODY_PARSER_ERRORS = {
 // express.json()/urlencoded() errors carry a string `type` and a 4xx status.
 const getBodyParserError = (error) =>
   typeof error?.type === "string" ? BODY_PARSER_ERRORS[error.status] : undefined;
+
+// The message is left out, because database errors quote user data such as emails.
+const logUnexpectedError = (error, res) => {
+  const stack = String(error?.stack ?? "")
+    .split("\n")
+    .filter((line) => line.trimStart().startsWith("at "));
+  httpLogger.logger.error(
+    { requestId: res.locals.requestId, errorName: error?.name, errorCode: error?.code, stack },
+    "Unexpected error",
+  );
+};
 
 const errorHandler = (error, _req, res, _next) => {
   if (error instanceof ZodError) {
@@ -40,6 +52,7 @@ const errorHandler = (error, _req, res, _next) => {
     return;
   }
 
+  logUnexpectedError(error, res);
   const internalError = new AppError(500, "INTERNAL_ERROR", "An unexpected error occurred", [], false);
   res.status(internalError.statusCode).json(errorResponse(internalError.code, internalError.message));
 };

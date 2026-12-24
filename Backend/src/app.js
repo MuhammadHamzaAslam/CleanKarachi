@@ -18,6 +18,9 @@ const env = getEnv();
 const app = express();
 
 app.disable("x-powered-by");
+// Behind a proxy, req.ip is the visitor only if Express knows how many proxies to
+// trust. Otherwise every visitor shares one rate limit.
+app.set("trust proxy", env.TRUST_PROXY_HOPS);
 app.use(helmet());
 app.use(requestIdMiddleware);
 
@@ -33,9 +36,13 @@ app.use(express.urlencoded({ extended: false, limit: "2mb", parameterLimit: 100 
 
 app.use(httpLogger);
 
-app.use(createRateLimiter(100));
-
+// Before the limiter: a hosting platform that polls these must never get a 429.
 app.use(healthRoutes);
+
+// Per IP address. High enough for many people behind one Wi-Fi or mobile network;
+// login, registration and uploads have their own strict limits.
+app.use(createRateLimiter(1000));
+
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/requests", requestRoutes);
 app.use("/api/v1/jobs", jobRoutes);

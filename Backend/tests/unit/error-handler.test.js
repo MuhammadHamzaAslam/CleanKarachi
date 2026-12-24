@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
-const { after, before, test } = require("node:test");
+const { after, before, mock, test } = require("node:test");
 const express = require("express");
+const { httpLogger } = require("../../src/common/logger/http");
 const { errorHandler } = require("../../src/common/middleware/error-handler");
 
 let server;
@@ -43,4 +44,16 @@ test("unknown errors stay a generic 500", async () => {
   assert.equal(response.status, 500);
   assert.equal(JSON.parse(text).error.code, "INTERNAL_ERROR");
   assert.equal(text.includes("leaked"), false);
+});
+
+test("unexpected errors are logged with their origin but without the message", async () => {
+  const log = mock.method(httpLogger.logger, "error", () => undefined);
+  await fetch(`${baseUrl}/boom`);
+  await post("{bad");
+  assert.equal(log.mock.callCount(), 1);
+  const [entry] = log.mock.calls[0].arguments;
+  assert.equal(entry.errorName, "Error");
+  assert.ok(entry.stack[0].includes("error-handler.test.js"));
+  assert.equal(JSON.stringify(entry).includes("leaked"), false);
+  mock.restoreAll();
 });

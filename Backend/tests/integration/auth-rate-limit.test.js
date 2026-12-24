@@ -44,13 +44,15 @@ test("an existing session keeps working while login is limited", async () => {
   assert.equal(status, 200);
 });
 
-test("the global limit uses the same error envelope", async () => {
+test("the global limit uses the same error envelope, and health checks are exempt", async () => {
   let result;
-  for (let attempt = 0; attempt < 101; attempt += 1) {
-    result = await api.request("GET", "/health");
+  for (let attempt = 0; attempt < 1001; attempt += 1) {
+    result = await api.request("GET", "/api/v1/unknown");
     if (result.status === 429) {
       break;
     }
   }
   assertRateLimited(result);
+  assert.equal((await api.request("GET", "/health")).status, 200);
+  assert.equal((await api.request("GET", "/ready")).status, 200);
 });

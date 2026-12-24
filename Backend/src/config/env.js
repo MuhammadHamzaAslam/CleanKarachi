@@ -20,6 +20,12 @@ const portFromEnv = z
     return port;
   });
 
+const proxyHopsFromEnv = z
+  .string()
+  .regex(/^\d$/, "TRUST_PROXY_HOPS must be a number from 0 to 9")
+  .default("0")
+  .transform(Number);
+
 const corsOriginsFromEnv = z
   .string()
   .default("http://localhost:8081,http://localhost:5173")
@@ -31,9 +37,18 @@ const optionalSecret = z.preprocess(
   z.string().trim().min(1).optional(),
 );
 
+const optionalCommit = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z
+    .string()
+    .regex(/^[0-9a-f]{40}$/, "Must be a full 40-character commit hash")
+    .optional(),
+);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: portFromEnv,
+  TRUST_PROXY_HOPS: proxyHopsFromEnv,
   MONGODB_URI: z.string().trim().min(1, "MONGODB_URI is required"),
   JWT_ACCESS_SECRET: z.string().trim().min(1, "JWT_ACCESS_SECRET is required"),
   JWT_REFRESH_SECRET: z.string().trim().min(1, "JWT_REFRESH_SECRET is required"),
@@ -45,6 +60,8 @@ const envSchema = z.object({
   GEMINI_MODEL: optionalSecret,
   EMAIL_PROVIDER_KEY: optionalSecret,
   DEMO_MODE: booleanFromEnv,
+  RELEASE_APPROVED_COMMIT: optionalCommit,
+  RELEASE_COMMIT: optionalCommit,
 });
 
 const parseEnv = (source) => {
