@@ -15,4 +15,10 @@ const registerBodySchema = z.object({
   language: z.enum(USER_LANGUAGES).default(DEFAULT_LANGUAGE),
 });
 
-module.exports = { registerBodySchema };
+// No password rules here: a password that breaks them is simply wrong.
+const loginBodySchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(1024),
+});
+
+module.exports = { loginBodySchema, registerBodySchema };

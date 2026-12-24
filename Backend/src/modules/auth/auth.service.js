@@ -2,7 +2,7 @@ const { AppError } = require("../../common/errors/app-error");
 const { USER_ROLES, USER_STATUSES } = require("../users/user.constants");
 const { User } = require("../users/user.model");
 const { toAuthUser } = require("./auth.serializer");
-const { hashPassword } = require("./password.service");
+const { hashPassword, verifyPassword } = require("./password.service");
 const { signAccessToken } = require("./token.service");
 
 const MONGO_DUPLICATE_KEY = 11000;
@@ -34,4 +34,16 @@ const registerCitizen = async ({ name, email, password, language }) => {
   }
 };
 
-module.exports = { registerCitizen };
+const login = async ({ email, password }) => {
+  const user = await User.findOne({ email }).select("+passwordHash");
+  const passwordMatches = await verifyPassword(password, user?.passwordHash);
+
+  // Unknown email, wrong password and inactive account are indistinguishable.
+  if (!passwordMatches || user.status !== USER_STATUSES.ACTIVE) {
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password");
+  }
+
+  return createAuthResult(user);
+};
+
+module.exports = { login, registerCitizen };

@@ -8,4 +8,12 @@ const fitsBcrypt = (password) => Buffer.byteLength(password, "utf8") <= MAX_PASS
 
 const hashPassword = (password) => bcrypt.hash(password, BCRYPT_COST);
 
-module.exports = { MAX_PASSWORD_BYTES, fitsBcrypt, hashPassword };
+// Compared against when no account exists, so both failures cost one bcrypt check.
+const DUMMY_HASH = bcrypt.hashSync("no-such-account", BCRYPT_COST);
+
+const verifyPassword = async (password, passwordHash) => {
+  const matches = await bcrypt.compare(password, passwordHash ?? DUMMY_HASH);
+  return Boolean(passwordHash) && fitsBcrypt(password) && matches;
+};
+
+module.exports = { MAX_PASSWORD_BYTES, fitsBcrypt, hashPassword, verifyPassword };
