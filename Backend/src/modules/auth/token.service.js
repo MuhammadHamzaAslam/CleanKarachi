@@ -12,4 +12,17 @@ const signAccessToken = (userId) =>
     subject: String(userId),
   });
 
-module.exports = { ALGORITHM, signAccessToken };
+// Returns the user id, or null for any invalid, expired or foreign token.
+const verifyAccessToken = (token) => {
+  try {
+    const { sub } = jwt.verify(token, getEnv().JWT_ACCESS_SECRET, { algorithms: [ALGORITHM] });
+    return typeof sub === "string" ? sub : null;
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+module.exports = { signAccessToken, verifyAccessToken };
