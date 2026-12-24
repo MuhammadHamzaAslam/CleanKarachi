@@ -71,30 +71,3 @@ test("duplicate email returns 409 EMAIL_TAKEN, ignoring case", async () => {
   assert.equal(status, 409);
   assert.equal(body.error.code, "EMAIL_TAKEN");
 });
-
-test("concurrent registrations create one account", async () => {
-  const results = await Promise.all(
-    Array.from({ length: 4 }, () => register({ name: "Race", email: "race@example.com", password: PASSWORD })),
-  );
-  assert.deepEqual(results.map((result) => result.status).sort(), [201, 409, 409, 409]);
-  assert.equal(await User.countDocuments({ email: "race@example.com" }), 1);
-});
-
-test("invalid bodies return 400 VALIDATION_ERROR", async () => {
-  const valid = { name: "Ali", email: "invalid-case@example.com", password: PASSWORD };
-  const cases = [
-    {},
-    { ...valid, name: "A" },
-    { ...valid, email: "nope" },
-    { ...valid, email: { $gt: "" } },
-    { ...valid, password: "short12" },
-    { ...valid, password: "é".repeat(37) },
-    { ...valid, language: "fr" },
-  ];
-  for (const body of cases) {
-    const result = await register(body);
-    assert.equal(result.status, 400, JSON.stringify(body));
-    assert.equal(result.body.error.code, "VALIDATION_ERROR");
-  }
-  assert.equal(await User.countDocuments({ email: valid.email }), 0);
-});

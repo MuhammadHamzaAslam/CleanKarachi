@@ -1,10 +1,10 @@
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
 const { getEnv } = require("./config/env");
 const { httpLogger } = require("./common/logger/http");
 const { errorHandler, notFoundHandler } = require("./common/middleware/error-handler");
+const { createRateLimiter } = require("./common/middleware/rate-limit");
 const { requestIdMiddleware } = require("./common/middleware/request-id");
 const { authRoutes } = require("./modules/auth/auth.routes");
 const { healthRoutes } = require("./modules/health/health.routes");
@@ -29,14 +29,7 @@ app.use(express.urlencoded({ extended: false, limit: "2mb", parameterLimit: 100 
 
 app.use(httpLogger);
 
-app.use(
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 100,
-    standardHeaders: "draft-8",
-    legacyHeaders: false,
-  })
-);
+app.use(createRateLimiter(100));
 
 app.use(healthRoutes);
 app.use("/api/v1/auth", authRoutes);
