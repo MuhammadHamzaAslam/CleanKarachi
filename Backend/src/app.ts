@@ -5,7 +5,9 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { getEnv } from "./config/env";
 import { httpLogger } from "./common/logger/http";
+import { errorHandler, notFoundHandler } from "./common/middleware/error-handler";
 import { requestIdMiddleware } from "./common/middleware/request-id";
+import { healthRoutes } from "./modules/health/health.routes";
 
 const env = getEnv();
 
@@ -36,12 +38,8 @@ app.use(
   })
 );
 
-app.get("/health", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "CleanCity API is running",
-    timestamp: new Date().toISOString(),
-  });
-});
+app.use(healthRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
