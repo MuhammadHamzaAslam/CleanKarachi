@@ -1,7 +1,7 @@
 
 import app from "./app";
-import { connectDatabase } from "./config/database";
 import { getEnv } from "./config/env";
+import { connectDatabase } from "./database/mongoose";
 
 const env = getEnv();
 
