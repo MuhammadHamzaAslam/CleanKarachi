@@ -24,6 +24,11 @@ const summarizeJobs = async (jobs, { viewerId, now }) => {
   );
 };
 
+const getJobSummary = async (job, viewerId) => {
+  const [summary] = await summarizeJobs([job], { viewerId, now: new Date() });
+  return summary;
+};
+
 const listNearbyJobs = async ({ viewerId, query }) => {
   const now = new Date();
   const found = await Job.aggregate([
@@ -62,13 +67,11 @@ const listClaimedJobs = async ({ viewerId, query }) => {
 
 // Visibility is part of the query, so a hidden job looks like a missing one.
 const getVisibleJob = async ({ viewerId, jobId }) => {
-  const now = new Date();
-  const job = await Job.findOne({ _id: jobId, ...visibleJobsFilter({ viewerId, now }) }).lean();
+  const job = await Job.findOne({ _id: jobId, ...visibleJobsFilter({ viewerId, now: new Date() }) }).lean();
   if (!job) {
     throw new AppError(404, "NOT_FOUND", "Job not found");
   }
-  const [summary] = await summarizeJobs([job], { viewerId, now });
-  return summary;
+  return getJobSummary(job, viewerId);
 };
 
-module.exports = { getVisibleJob, listClaimedJobs, listNearbyJobs };
+module.exports = { getJobSummary, getVisibleJob, listClaimedJobs, listNearbyJobs };

@@ -3,7 +3,12 @@ const { validateRequest } = require("../../common/middleware/validate-request");
 const { idParamsSchema } = require("../../common/validation/id.schemas");
 const { requireAuth, requireRole } = require("../auth/auth.middleware");
 const { USER_ROLES } = require("../users/user.constants");
-const { getJobController, listClaimedJobsController, listNearbyJobsController } = require("./job.controller");
+const {
+  claimJobController,
+  getJobController,
+  listClaimedJobsController,
+  listNearbyJobsController,
+} = require("./job.controller");
 const { claimedQuerySchema, nearbyQuerySchema } = require("./job.schemas");
 
 const jobRoutes = Router();
@@ -13,5 +18,6 @@ jobRoutes.get("/nearby", citizenOnly, validateRequest({ query: nearbyQuerySchema
 jobRoutes.get("/claimed", citizenOnly, validateRequest({ query: claimedQuerySchema }), listClaimedJobsController);
 // Static paths must stay above this one.
 jobRoutes.get("/:id", citizenOnly, validateRequest({ params: idParamsSchema }), getJobController);
+jobRoutes.post("/:id/claim", citizenOnly, validateRequest({ params: idParamsSchema }), claimJobController);
 
 module.exports = { jobRoutes };

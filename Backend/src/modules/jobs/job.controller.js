@@ -1,4 +1,5 @@
 const { successResponse } = require("../../common/http/response");
+const { claimJob } = require("./job-lifecycle.service");
 const { getVisibleJob, listClaimedJobs, listNearbyJobs } = require("./job-query.service");
 
 const listNearbyJobsController = async (req, res) => {
@@ -16,4 +17,14 @@ const getJobController = async (req, res) => {
   res.status(200).json(successResponse(data));
 };
 
-module.exports = { getJobController, listClaimedJobsController, listNearbyJobsController };
+const claimJobController = async (req, res) => {
+  const data = await claimJob({ jobId: req.params.id, volunteerId: req.auth.userId });
+  res.status(200).json(successResponse(data));
+};
+
+module.exports = {
+  claimJobController,
+  getJobController,
+  listClaimedJobsController,
+  listNearbyJobsController,
+};
