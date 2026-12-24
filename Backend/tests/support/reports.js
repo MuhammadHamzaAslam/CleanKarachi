@@ -51,7 +51,10 @@ const reportForm = async (fields, { photos = 1 } = {}) => {
   return form;
 };
 
+const postDone = async (api, token, jobId, options = {}) =>
+  api.request("POST", `/api/v1/jobs/${jobId}/done`, { token, form: await reportForm({}, options) });
+
 const postReport = async (api, token, fields = reportFields(), options = {}) =>
   api.request("POST", "/api/v1/requests", { token, form: await reportForm(fields, options) });
 
-module.exports = { createAccount, mockStorage, postReport, reportFields, reportForm };
+module.exports = { createAccount, mockStorage, postDone, postReport, reportFields, reportForm };

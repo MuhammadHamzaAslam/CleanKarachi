@@ -1,13 +1,18 @@
 const { AppError } = require("../../common/errors/app-error");
+const { httpLogger } = require("../../common/logger/http");
 const { withTransaction } = require("../../database/transaction");
+const { MEDIA_PURPOSES } = require("../media/media.constants");
+const { attachMedia, discardMedia, includesMedia, storePhotos } = require("../media/media.service");
 const { CATEGORIES, REQUEST_TYPES } = require("../requests/request.constants");
+const { resolveRequests } = require("../requests/request-resolution.service");
 const { MAX_ACTIVE_CLAIMS, releaseClaimSlot, reserveClaimSlot } = require("../users/user.service");
 const { ASSIGNEE_TYPES, JOB_STATUSES } = require("./job.constants");
 const { Job } = require("./job.model");
 const { getJobSummary } = require("./job-query.service");
-const { activeClaimFilter, expiredClaimsFilter, isClaimExpired } = require("./job.rules");
+const { activeClaimFilter, expiredClaimsFilter, isClaimExpired, isHeldBy } = require("./job.rules");
 const { invalidTransition, transitionJob } = require("./job-transition.service");
 
+const { logger } = httpLogger;
 const CLAIM_FIELDS = ["volunteerId", "claimedAt"];
 
 const loadJob = async (jobId, session) => {
@@ -110,4 +115,59 @@ const releaseJob = async ({ jobId, volunteerId }) => {
   return getJobSummary(released, volunteerId);
 };
 
-module.exports = { claimJob, releaseJob };
+const saveCompletion = ({ jobId, volunteerId, media }) =>
+  withTransaction(async (session) => {
+    const now = new Date();
+    const afterMediaIds = media.map((item) => item._id);
+    const job = await transitionJob(
+      {
+        jobId,
+        from: JOB_STATUSES.CLAIMED,
+        to: JOB_STATUSES.DONE,
+        guard: activeClaimFilter({ volunteerId, now }),
+        set: { completedAt: now, afterMediaIds },
+        actorId: volunteerId,
+      },
+      session,
+    );
+    await attachMedia({ mediaIds: afterMediaIds, ownerId: volunteerId, attachedTo: job._id }, session);
+    await resolveRequests({ requestIds: job.requestIds, actorId: volunteerId }, session);
+    await releaseClaimSlot(volunteerId, session);
+    return job;
+  });
+
+// As with reports, the database decides whether the photos are in use: the commit
+// may have succeeded even though its reply was lost.
+const recoverFailedCompletion = async ({ jobId, media, error }) => {
+  let job;
+  try {
+    job = await Job.findById(jobId).lean();
+  } catch {
+    logger.error("Completion outcome could not be checked; its media was kept");
+    throw error;
+  }
+  if (includesMedia(job?.afterMediaIds ?? [], media)) {
+    return job;
+  }
+  await discardMedia(media);
+  throw error;
+};
+
+const completeJob = async ({ jobId, volunteerId, photos }) => {
+  // Refuse early, before uploading photos. saveCompletion checks again atomically.
+  const job = await loadJob(jobId, null);
+  if (!isHeldBy(job, volunteerId, new Date())) {
+    throw invalidTransition();
+  }
+
+  const media = await storePhotos({ ownerId: volunteerId, purpose: MEDIA_PURPOSES.AFTER, buffers: photos });
+  let completed;
+  try {
+    completed = await saveCompletion({ jobId, volunteerId, media });
+  } catch (error) {
+    completed = await recoverFailedCompletion({ jobId, media, error });
+  }
+  return getJobSummary(completed, volunteerId);
+};
+
+module.exports = { claimJob, completeJob, releaseJob };

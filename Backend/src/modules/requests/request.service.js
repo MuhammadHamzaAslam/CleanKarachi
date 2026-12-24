@@ -6,7 +6,7 @@ const { toPage, toSkip } = require("../../common/validation/pagination.schemas")
 const { withTransaction } = require("../../database/transaction");
 const { createOpenJob, getJobProgress, getJobStatuses } = require("../jobs/job.service");
 const { MEDIA_PURPOSES } = require("../media/media.constants");
-const { attachMedia, discardMedia, loadPhotos, storePhotos } = require("../media/media.service");
+const { attachMedia, discardMedia, includesMedia, loadPhotos, storePhotos } = require("../media/media.service");
 const { Request } = require("./request.model");
 const { toRequestDetail, toRequestListItem } = require("./request.serializer");
 
@@ -49,14 +49,6 @@ const saveReport = ({ citizenId, report, media }) =>
     return request;
   });
 
-const discardQuietly = async (media) => {
-  try {
-    await discardMedia(media);
-  } catch (error) {
-    logger.error({ errorName: error?.name }, "Unattached media records could not be removed");
-  }
-};
-
 // The database, not the error, decides what happened: a parallel retry may have won
 // the unique index, or the commit may have succeeded while its reply was lost.
 const recoverFailedSave = async ({ citizenId, report, media, error }) => {
@@ -69,10 +61,9 @@ const recoverFailedSave = async ({ citizenId, report, media, error }) => {
     throw error;
   }
 
-  const ownMediaIds = new Set(media.map((item) => String(item._id)));
-  const isOurs = saved?.mediaIds.some((id) => ownMediaIds.has(String(id))) ?? false;
+  const isOurs = includesMedia(saved?.mediaIds ?? [], media);
   if (!isOurs) {
-    await discardQuietly(media);
+    await discardMedia(media);
   }
   if (!saved) {
     throw error;

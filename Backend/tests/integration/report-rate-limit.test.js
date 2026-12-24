@@ -21,4 +21,9 @@ test("uploads are limited per user, not per IP", async () => {
   assert.equal(limited.status, 429);
   assert.equal(limited.body.error.code, "RATE_LIMITED");
   assert.equal((await submit(second.token)).status, 400);
+
+  // Completion photos share the same allowance.
+  const done = (token) => api.request("POST", "/api/v1/jobs/507f1f77bcf86cd799439011/done", { token, body: {} });
+  assert.equal((await done(first.token)).status, 429);
+  assert.equal((await done(second.token)).status, 400);
 });

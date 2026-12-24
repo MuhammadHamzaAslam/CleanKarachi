@@ -66,10 +66,20 @@ const attachMedia = async ({ mediaIds, ownerId, attachedTo }, session) => {
 
 // Removes stored media that never got attached. A record is deleted only once the
 // file is gone, so what remains with attachedTo=null still points at a real orphan.
+// Never throws, so the caller can report the original error.
 const discardMedia = async (media) => {
   const results = await Promise.all(media.map((item) => deleteFromStorage(item.publicId)));
   const removedIds = media.filter((_item, index) => results[index]).map((item) => item._id);
-  await Media.deleteMany({ _id: { $in: removedIds }, attachedTo: null });
+  try {
+    await Media.deleteMany({ _id: { $in: removedIds }, attachedTo: null });
+  } catch (error) {
+    logger.error({ errorName: error?.name }, "Unattached media records could not be removed");
+  }
+};
+
+const includesMedia = (mediaIds, media) => {
+  const ids = new Set(media.map((item) => String(item._id)));
+  return mediaIds.some((id) => ids.has(String(id)));
 };
 
 // Returns a function that turns an ordered list of media ids into [{ url }].
@@ -83,4 +93,4 @@ const loadPhotos = async (mediaIds) => {
     });
 };
 
-module.exports = { attachMedia, discardMedia, loadPhotos, storePhotos };
+module.exports = { attachMedia, discardMedia, includesMedia, loadPhotos, storePhotos };

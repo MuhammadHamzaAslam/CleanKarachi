@@ -13,6 +13,9 @@ const isClaimExpired = (job, now) => {
   return expiry !== null && expiry <= now;
 };
 
+const isHeldBy = (job, volunteerId, now) =>
+  job.status === JOB_STATUSES.CLAIMED && String(job.volunteerId) === volunteerId && !isClaimExpired(job, now);
+
 // Garbage jobs that are open, or whose claim ran out. Hazardous ones never qualify.
 const isClaimable = (job, now) =>
   job.kind === REQUEST_TYPES.GARBAGE_REPORT &&
@@ -62,5 +65,6 @@ module.exports = {
   getClaimExpiry,
   isClaimable,
   isClaimExpired,
+  isHeldBy,
   visibleJobsFilter,
 };
