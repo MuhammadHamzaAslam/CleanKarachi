@@ -1,34 +1,36 @@
 /*
  * Saaf Karachi design tokens.
  * Plan: saaf-karachi-frontend-plan.md, section 5.
- * Navy night, civic green, electric yellow. Light background, deep text, big buttons.
+ * Navy night, civic green, electric yellow. Light background, deep text.
  */
 @theme {
   /* Colour tokens */
   --color-navy: #14235c;
+  --color-navy-deep: #0d1843;
+  --color-navy-soft: #24357a;
   --color-green: #0b7a3e;
+  --color-green-soft: #e3f3ea;
   --color-yellow: #ffc629;
+  --color-yellow-soft: #fff4d1;
   --color-ice: #f0f5fc;
   --color-white: #ffffff;
   --color-muted: #4a557a;
   --color-line: #cfd9ec;
   --color-red: #b3261e;
+  --color-red-soft: #fdecea;
+  --color-sky: #1769c2;
+  --color-sky-soft: #e4effb;
 
   /* Typography */
   --font-display: 'Chakra Petch', system-ui, sans-serif;
   --font-body: 'Atkinson Hyperlegible', system-ui, sans-serif;
 
-  /* Shape: button/input 8px, card 12px, badge pill */
+  /* Shape: button/input 8px, panel 12px, badge pill */
   --radius-button: 8px;
   --radius-card: 12px;
   --radius-badge: 999px;
 
-  /* Layout */
-  --container-content: 640px;
-  --container-staff: 1200px;
-  --spacing-touch: 48px;
-
-  /* Shadow: only bottom bar and sheets */
+  /* Shadow: only things that float over the page */
   --shadow-bar: 0 -4px 16px rgb(20 35 92 / 0.12);
-  --shadow-sheet: 0 12px 32px rgb(20 35 92 / 0.2);
+  --shadow-sheet: 0 16px 48px rgb(13 24 67 / 0.28);
 }

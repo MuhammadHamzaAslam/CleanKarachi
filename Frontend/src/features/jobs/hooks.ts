@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nextPage } from '@/shared/api/pages';
-import { jobKeys, requestKeys } from '@/shared/api/queryKeys';
+import { jobKeys, mapKeys, requestKeys } from '@/shared/api/queryKeys';
 import { roundCoord } from '@/shared/utils/format';
 import {
   claimJob,
@@ -53,6 +53,7 @@ function useJobAction<Input = void>(id: string, action: (input: Input) => Promis
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: jobKeys.nearbyAll });
       void queryClient.invalidateQueries({ queryKey: jobKeys.claimedAll });
+      void queryClient.invalidateQueries({ queryKey: mapKeys.all });
       // The viewer may also be the reporter, whose screens show the job's progress.
       void queryClient.invalidateQueries({ queryKey: requestKeys.all });
     },

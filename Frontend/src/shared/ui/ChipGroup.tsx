@@ -30,10 +30,10 @@ export function ChipGroup<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-2 text-base font-semibold transition-colors',
+              'inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-button)] border px-3 py-1.5 text-base pointer-coarse:min-h-12 font-semibold transition-colors',
               selected
-                ? 'border-green bg-green text-white'
-                : 'border-line bg-white text-navy hover:bg-ice',
+                ? 'border-navy bg-navy text-white'
+                : 'border-line bg-white text-navy hover:border-navy',
             )}
           >
             {selected ? <Check className="size-4" aria-hidden="true" /> : null}

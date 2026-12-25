@@ -8,8 +8,9 @@ import { API_ERROR_CODES, ApiError } from './errors';
  * - JSON and FormData bodies. FormData never gets a manual Content-Type.
  * - Timeout by AbortController: normal 15s, upload 60s.
  * - Envelope parsed here; failures throw ApiError.
- * - 401 notifies the registered session handler.
- * Auth (FE-2) registers the token getter and the 401 handler.
+ * - 401 tries one session refresh, then repeats the request once. If the session cannot
+ *   be refreshed, the registered handler ends it.
+ * Auth registers the token getter, the refresher and the 401 handler.
  */
 
 export type QueryValue = string | number | boolean | null | undefined;
@@ -22,6 +23,8 @@ export type RequestOptions = {
   headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
+  /** For login, registration and the refresh itself, where a 401 is a final answer. */
+  skipRefresh?: boolean;
 };
 
 export const TIMEOUT_MS = {
@@ -32,9 +35,12 @@ export const TIMEOUT_MS = {
 
 type TokenGetter = () => string | null;
 type UnauthorizedHandler = () => void;
+/** Gets the refused token. True means a newer one is ready. Rejects if that is unknown. */
+type SessionRefresher = (refusedToken: string) => Promise<boolean>;
 
 let getAccessToken: TokenGetter = () => null;
 let onUnauthorized: UnauthorizedHandler | null = null;
+let refreshSession: SessionRefresher | null = null;
 
 export function setTokenGetter(getter: TokenGetter): void {
   getAccessToken = getter;
@@ -42,6 +48,10 @@ export function setTokenGetter(getter: TokenGetter): void {
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   onUnauthorized = handler;
+}
+
+export function setSessionRefresher(refresher: SessionRefresher | null): void {
+  refreshSession = refresher;
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -70,6 +80,25 @@ async function parseBody(response: Response): Promise<unknown> {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<ApiOk<T>> {
+  const token = getAccessToken();
+  try {
+    return await send<T>(path, options, token);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || options.skipRefresh) throw error;
+    // A refresh that fails for another reason, such as no internet, keeps the session.
+    if (token && refreshSession && (await refreshSession(token))) {
+      return send<T>(path, options, getAccessToken());
+    }
+    onUnauthorized?.();
+    throw error;
+  }
+}
+
+async function send<T>(
+  path: string,
+  options: RequestOptions,
+  token: string | null,
+): Promise<ApiOk<T>> {
   const {
     method = 'GET',
     body,
@@ -80,7 +109,6 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   } = options;
 
   const headers: Record<string, string> = { Accept: 'application/json', ...extraHeaders };
-  const token = getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let requestBody: BodyInit | undefined;
@@ -131,7 +159,6 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const payload = await parseBody(response);
 
   if (response.status === 401) {
-    onUnauthorized?.();
     if (isApiFail(payload)) {
       const details = payload.error.details ?? [];
       throw new ApiError(401, payload.error.code, payload.error.message, details);
@@ -180,7 +207,7 @@ export const apiClient = {
   upload: <T>(
     path: string,
     formData: FormData,
-    options?: Omit<RequestOptions, 'method' | 'body' | 'timeoutMs'>,
+    options?: Omit<RequestOptions, 'method' | 'body'>,
   ) =>
-    request<T>(path, { ...options, method: 'POST', body: formData, timeoutMs: TIMEOUT_MS.upload }),
+    request<T>(path, { timeoutMs: TIMEOUT_MS.upload, ...options, method: 'POST', body: formData }),
 };

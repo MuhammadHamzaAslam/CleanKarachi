@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nextPage } from '@/shared/api/pages';
-import { jobKeys, requestKeys } from '@/shared/api/queryKeys';
-import { createReport, getReport, listMyReports } from './api';
+import { jobKeys, mapKeys, requestKeys } from '@/shared/api/queryKeys';
+import type { Category, LatLng } from '@/shared/domain/schemas';
+import { roundCoord } from '@/shared/utils/format';
+import { createReport, getReport, listDuplicates, listMyReports } from './api';
 
 const POLL_MS = 30_000;
 
@@ -26,6 +28,21 @@ export function useReport(id: string) {
   });
 }
 
+/** Section 9.2. Only a hint, so it never retries and its errors are ignored. */
+export function useDuplicates(location: LatLng | null, category: Category | null) {
+  const params = {
+    lat: roundCoord(location?.lat ?? 0),
+    lng: roundCoord(location?.lng ?? 0),
+    category: category ?? 'OTHER',
+  } as const;
+  return useQuery({
+    queryKey: requestKeys.duplicates(params),
+    queryFn: ({ signal }) => listDuplicates(params, signal),
+    enabled: location !== null && category !== null,
+    retry: false,
+  });
+}
+
 export function useCreateReport() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -33,6 +50,7 @@ export function useCreateReport() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: requestKeys.all });
       void queryClient.invalidateQueries({ queryKey: jobKeys.nearbyAll });
+      void queryClient.invalidateQueries({ queryKey: mapKeys.all });
     },
   });
 }

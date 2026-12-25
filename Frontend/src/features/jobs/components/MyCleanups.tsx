@@ -2,11 +2,9 @@ import { flattenPages } from '@/shared/api/pages';
 import { useT } from '@/shared/i18n';
 import { ButtonLink, EmptyState, LoadMore, QueryError, Skeleton } from '@/shared/ui';
 import type { ClaimedStatus } from '../api';
+import { CLAIM_LIMIT } from '../constants';
 import { useClaimedJobs } from '../hooks';
 import { JobCard } from './JobCard';
-
-// Only shown, as in "2/3". The backend enforces the limit.
-const CLAIM_LIMIT = 3;
 
 function CleanupSection({ status }: { status: ClaimedStatus }) {
   const t = useT();
@@ -30,7 +28,7 @@ function CleanupSection({ status }: { status: ClaimedStatus }) {
     );
   } else {
     content = (
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {jobs.map((job) => (
           <li key={job.id} className="flex flex-col gap-2">
             <JobCard job={job} />
@@ -61,7 +59,7 @@ function CleanupSection({ status }: { status: ClaimedStatus }) {
 /** S10. */
 export function MyCleanups() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <CleanupSection status="CLAIMED" />
       <CleanupSection status="DONE" />
     </div>

@@ -23,6 +23,11 @@ function update(session: Session | null): void {
   listeners.forEach((listener) => listener());
 }
 
+/** Another tab may have written a newer session than the one in memory. */
+export function getLatestSession(): Session | null {
+  return readStored() ?? current;
+}
+
 export function getSession(): Session | null {
   return current;
 }

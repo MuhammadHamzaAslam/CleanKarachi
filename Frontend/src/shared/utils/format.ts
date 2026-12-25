@@ -43,6 +43,11 @@ export function formatTimeLeft(isoDate: string, language: Language, now = new Da
   return language === 'en' ? `${duration} left` : `${duration} baqi`;
 }
 
+/** One decimal at most. Rounding to 42 would contradict a level that starts at 42 (Section 4.2). */
+export function formatDegrees(celsius: number): string {
+  return String(Math.round(celsius * 10) / 10);
+}
+
 /** Round coordinates to 4 decimals so GPS jitter does not refetch (Section 7.5). */
 export function roundCoord(value: number): number {
   return Math.round(value * 10_000) / 10_000;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fail, ok, onGet, onPost, page } from '../msw/api';
 import { citizen, claimedJob, doneJob, hazardousJob, openJob } from '../support/fixtures';
 import { photoFile, renderApp } from '../support/renderApp';
+import { setDesktop } from '../support/viewport';
 
 const here = { lat: 24.93, lng: 67.11 };
 type AppUser = ReturnType<typeof renderApp>['user'];
@@ -53,7 +54,8 @@ describe('nearby jobs', () => {
     expect(screen.queryByRole('button', { name: 'Search a wider area' })).toBeNull();
   });
 
-  it('opens a job card from its map pin', async () => {
+  it('opens a job card from its map pin on a phone', async () => {
+    setDesktop(false);
     onGet('/jobs/nearby', () => page([openJob]));
     const { user } = renderApp('/cleanups?view=map', { user: citizen, location: here });
     await user.click(await screen.findByRole('button', { name: /pin Household/ }));
@@ -61,6 +63,16 @@ describe('nearby jobs', () => {
       'href',
       '/cleanups/job-1',
     );
+  });
+});
+
+describe('desktop clean-ups', () => {
+  it('shows the list and the map together, and a pin marks its card', async () => {
+    onGet('/jobs/nearby', () => page([openJob]));
+    const { user } = renderApp('/cleanups', { user: citizen, location: here });
+    const card = await screen.findByRole('link', { name: /Household/ });
+    await user.click(screen.getByRole('button', { name: /pin Household/ }));
+    expect(card).toHaveClass('ring-1');
   });
 });
 

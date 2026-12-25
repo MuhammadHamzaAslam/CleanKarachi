@@ -5,13 +5,13 @@ import { directionsUrl } from '@/shared/device/directions';
 import { JobStatusBadge } from '@/shared/domain/StatusBadge';
 import { useLanguage, useT } from '@/shared/i18n';
 import { LazyMap } from '@/shared/map/LazyMap';
-import { PhotoStrip, QueryError, Skeleton } from '@/shared/ui';
+import { PageHeader, Panel, PhotoStrip, QueryError, Skeleton } from '@/shared/ui';
 import { buttonClasses } from '@/shared/ui/buttonClasses';
 import { formatRelativeTime } from '@/shared/utils/format';
 import { ClaimBar } from '../components/ClaimBar';
 import { useJob } from '../hooks';
 
-/** S09. */
+/** S09. Photos on the left; what to do and where on the right. */
 export function JobDetailScreen() {
   const t = useT();
   const { language } = useLanguage();
@@ -36,45 +36,56 @@ export function JobDetailScreen() {
 
   return (
     <article className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>{t(`category.${job.category}`)}</h1>
-        <JobStatusBadge status={job.claimable ? 'OPEN' : job.status} />
+      <PageHeader
+        back={{ to: '/cleanups', label: t('jobs.title') }}
+        title={t(`category.${job.category}`)}
+        description={job.address}
+        badge={<JobStatusBadge status={job.claimable ? 'OPEN' : job.status} />}
+      />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(320px,2fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          {afterPhotos.length > 0 ? (
+            <Panel title={t('photo.after')}>
+              <PhotoStrip photos={afterPhotos} label={t('photo.after')} />
+            </Panel>
+          ) : null}
+          <Panel title={t('photo.before')}>
+            <PhotoStrip photos={job.photos} label={t('photo.before')} />
+          </Panel>
+          <Panel title={t('report.description')}>
+            <p className="whitespace-pre-wrap break-words text-lg">{job.description}</p>
+            <p className="mt-2 text-sm text-muted">{formatRelativeTime(job.createdAt, language)}</p>
+          </Panel>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 max-lg:contents lg:sticky lg:top-20">
+          <div className="max-lg:order-last max-lg:contents">
+            <ClaimBar job={job} />
+          </div>
+          <Panel
+            flush
+            title={t('report.where')}
+            action={
+              <a
+                href={directionsUrl(job.location)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses('ghost', '-mr-2 px-3')}
+              >
+                <Navigation className="size-4" aria-hidden="true" />
+                {t('location.directions')}
+              </a>
+            }
+          >
+            <LazyMap
+              bare
+              className="h-64 lg:h-80"
+              label={t('location.mapLabel')}
+              center={job.location}
+              pins={[{ id: job.id, position: job.location, label: t('location.pin') }]}
+            />
+          </Panel>
+        </div>
       </div>
-
-      {afterPhotos.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2>{t('photo.after')}</h2>
-          <PhotoStrip photos={afterPhotos} label={t('photo.after')} />
-          <h2>{t('photo.before')}</h2>
-        </section>
-      ) : null}
-      <PhotoStrip photos={job.photos} label={t('photo.before')} />
-
-      <section className="flex flex-col gap-2">
-        <p className="whitespace-pre-wrap break-words">{job.description}</p>
-        {job.address ? <p className="break-words text-muted">{job.address}</p> : null}
-        <p className="text-sm text-muted">{formatRelativeTime(job.createdAt, language)}</p>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <LazyMap
-          className="h-48"
-          label={t('location.mapLabel')}
-          center={job.location}
-          pins={[{ id: job.id, position: job.location, label: t('location.pin') }]}
-        />
-        <a
-          href={directionsUrl(job.location)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={buttonClasses('secondary')}
-        >
-          <Navigation className="size-5" aria-hidden="true" />
-          {t('location.directions')}
-        </a>
-      </section>
-
-      <ClaimBar job={job} />
     </article>
   );
 }

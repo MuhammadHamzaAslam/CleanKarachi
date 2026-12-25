@@ -1,13 +1,15 @@
 import { LogOut } from 'lucide-react';
+import { useState } from 'react';
 import { useLanguage, useT } from '@/shared/i18n';
-import { Button, Card, ChipGroup } from '@/shared/ui';
+import { Button, ChipGroup, PageHeader, Panel } from '@/shared/ui';
 import { useAuth } from '../context';
 
 /** S12. The backend has no profile update, so there is no edit button. */
 export function ProfileScreen() {
   const t = useT();
   const { language, setLanguage } = useLanguage();
-  const { user, isCitizen, signOut } = useAuth();
+  const { user, signOut } = useAuth();
+  const [leaving, setLeaving] = useState(false);
   if (!user) return null;
 
   const rows = [
@@ -17,35 +19,50 @@ export function ProfileScreen() {
   ];
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1>{t('profile.title')}</h1>
-      {isCitizen ? null : <Card>{t('profile.staffNotice')}</Card>}
-      <Card>
-        <dl className="flex flex-col divide-y divide-line">
+    <div className="flex max-w-4xl flex-col gap-5">
+      <PageHeader title={t('profile.title')} />
+      <Panel flush title={t('profile.account')}>
+        <dl className="divide-y divide-line">
           {rows.map((row) => (
-            <div key={row.label} className="py-3 first:pt-0 last:pb-0">
-              <dt className="text-sm text-muted">{row.label}</dt>
-              <dd className="break-words text-base font-semibold">{row.value}</dd>
+            <div
+              key={row.label}
+              className="grid gap-x-6 px-4 py-4 sm:grid-cols-[14rem_1fr] lg:px-5"
+            >
+              <dt className="text-muted">{row.label}</dt>
+              <dd className="break-words font-semibold">{row.value}</dd>
             </div>
           ))}
         </dl>
-      </Card>
-      <div className="flex flex-col gap-1.5">
-        <h2>{t('auth.language')}</h2>
-        <ChipGroup
-          label={t('auth.language')}
-          value={language}
-          onChange={setLanguage}
-          options={[
-            { value: 'roman-ur', label: t('nav.languageRomanUrdu') },
-            { value: 'en', label: t('nav.languageEnglish') },
-          ]}
-        />
+      </Panel>
+      <div className="grid gap-5 md:grid-cols-2">
+        <Panel title={t('auth.language')}>
+          <ChipGroup
+            label={t('auth.language')}
+            value={language}
+            onChange={setLanguage}
+            options={[
+              { value: 'roman-ur', label: t('nav.languageRomanUrdu') },
+              { value: 'en', label: t('nav.languageEnglish') },
+            ]}
+          />
+        </Panel>
+        <Panel title={t('profile.session')}>
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-muted">{t('profile.sessionHint')}</p>
+            <Button
+              variant="secondary"
+              loading={leaving}
+              onClick={() => {
+                setLeaving(true);
+                void signOut();
+              }}
+            >
+              <LogOut className="size-5" aria-hidden="true" />
+              {t('profile.logout')}
+            </Button>
+          </div>
+        </Panel>
       </div>
-      <Button variant="secondary" onClick={signOut}>
-        <LogOut className="size-5" aria-hidden="true" />
-        {t('profile.logout')}
-      </Button>
-    </section>
+    </div>
   );
 }

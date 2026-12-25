@@ -1,22 +1,23 @@
-import { List, Map as MapIcon, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { List, Map as MapIcon } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { setLastLocation, useLastLocation, type UserLocation } from '@/shared/device/lastLocation';
+import { useBarHasLocation } from '@/features/auth';
+import { setLastLocation, useLastLocation } from '@/shared/device/lastLocation';
 import { useGeolocation } from '@/shared/device/useGeolocation';
+import { useIsDesktop } from '@/shared/device/useIsDesktop';
 import { useT } from '@/shared/i18n';
-import { LocationPicker } from '@/shared/map/LocationPicker';
-import { Button, ChipGroup } from '@/shared/ui';
+import { LocationButton } from '@/shared/map/LocationButton';
+import { LocationChooser } from '@/shared/map/LocationChooser';
+import { RADII } from '@/shared/map/radius';
+import { Button, ChipGroup, PageHeader, Panel } from '@/shared/ui';
 import { NearbyResults } from '../components/NearbyResults';
-
-const RADII = ['2000', '5000', '10000'] as const;
 
 /** S08. Radius and view live in the URL; the location stays in memory. */
 export function NearbyJobsScreen() {
   const t = useT();
+  const isDesktop = useIsDesktop();
+  const barHasLocation = useBarHasLocation();
   const [params, setParams] = useSearchParams();
   const location = useLastLocation();
-  const [picking, setPicking] = useState(false);
-  const [picked, setPicked] = useState<UserLocation | null>(null);
   // Uses GPS straight away only if permission was given earlier.
   useGeolocation(setLastLocation, location === null);
 
@@ -29,59 +30,50 @@ export function NearbyJobsScreen() {
     setParams(next, { replace: true });
   };
 
-  if (!location || picking) {
-    const choice = picked ?? location;
+  if (!location) {
     return (
-      <section className="flex flex-col gap-4">
-        <h1>{t('jobs.title')}</h1>
-        <p>{t('jobs.needLocation')}</p>
-        <LocationPicker value={choice} onChange={setPicked} />
-        <Button
-          fullWidth
-          disabled={!choice}
-          onClick={() => {
-            setLastLocation(choice);
-            setPicked(null);
-            setPicking(false);
-          }}
-        >
-          {t('jobs.showHere')}
-        </Button>
-      </section>
+      <div className="flex flex-col gap-5">
+        <PageHeader title={t('jobs.title')} description={t('jobs.intro')} />
+        <Panel title={t('jobs.needLocation')} className="max-w-3xl">
+          <LocationChooser confirmLabel={t('jobs.showHere')} />
+        </Panel>
+      </div>
     );
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1>{t('jobs.title')}</h1>
-        <Button variant="ghost" onClick={() => setPicking(true)}>
-          <MapPin className="size-5" aria-hidden="true" />
-          {t('jobs.changeLocation')}
-        </Button>
-      </div>
-      <ChipGroup
-        label={t('jobs.radius')}
-        value={radius}
-        onChange={(value) => setParam('radius', value)}
-        options={RADII.map((value) => ({ value, label: `${Number(value) / 1000} km` }))}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title={t('jobs.title')}
+        description={t('jobs.intro')}
+        actions={barHasLocation ? null : <LocationButton />}
       />
-      <div role="group" aria-label={t('jobs.view')} className="grid grid-cols-2 gap-2">
-        {(['list', 'map'] as const).map((option) => {
-          const Icon = option === 'list' ? List : MapIcon;
-          return (
-            <Button
-              key={option}
-              variant="secondary"
-              aria-pressed={view === option}
-              className={view === option ? 'ring-2 ring-navy' : 'border-line'}
-              onClick={() => setParam('view', option)}
-            >
-              <Icon className="size-5" aria-hidden="true" />
-              {t(option === 'list' ? 'jobs.list' : 'jobs.map')}
-            </Button>
-          );
-        })}
+      <div className="flex flex-wrap items-center gap-3">
+        <ChipGroup
+          label={t('jobs.radius')}
+          value={radius}
+          onChange={(value) => setParam('radius', value)}
+          options={RADII.map((value) => ({ value, label: `${Number(value) / 1000} km` }))}
+        />
+        {isDesktop ? null : (
+          <div role="group" aria-label={t('jobs.view')} className="flex gap-2">
+            {(['list', 'map'] as const).map((option) => {
+              const Icon = option === 'list' ? List : MapIcon;
+              return (
+                <Button
+                  key={option}
+                  variant="secondary"
+                  aria-pressed={view === option}
+                  className={view === option ? 'border-navy ring-1 ring-navy' : ''}
+                  onClick={() => setParam('view', option)}
+                >
+                  <Icon className="size-5" aria-hidden="true" />
+                  {t(option === 'list' ? 'jobs.list' : 'jobs.map')}
+                </Button>
+              );
+            })}
+          </div>
+        )}
       </div>
       <NearbyResults
         location={location}
@@ -89,6 +81,6 @@ export function NearbyJobsScreen() {
         view={view}
         onWiden={nextRadius ? () => setParam('radius', nextRadius) : null}
       />
-    </section>
+    </div>
   );
 }

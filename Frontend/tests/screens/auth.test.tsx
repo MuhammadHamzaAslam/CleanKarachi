@@ -1,11 +1,13 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { getSession } from '@/features/auth/session';
 import { fail, ok, onGet, onPost, page } from '../msw/api';
-import { citizen } from '../support/fixtures';
+import type { User } from '@/features/auth';
+import { citizen, reportItem } from '../support/fixtures';
 import { renderApp } from '../support/renderApp';
+import { setDesktop } from '../support/viewport';
 
-const session = { accessToken: 'token-1', user: citizen };
+const session = { accessToken: 'token-1', refreshToken: 'refresh-1', user: citizen };
 
 async function fillLogin(user: ReturnType<typeof renderApp>['user']) {
   await user.type(await screen.findByLabelText('Email'), ' Ali@Example.com ');
@@ -106,27 +108,126 @@ describe('session', () => {
     expect(authorization).toBe('Bearer token-1');
   });
 
-  it('ends on a 401 and returns to login (T23)', async () => {
+  it('replaces an expired token once for all requests, and the user notices nothing', async () => {
+    const refreshes: unknown[] = [];
+    const fresh = ({ request }: { request: Request }) =>
+      request.headers.get('authorization') === 'Bearer token-2';
+    onPost('/auth/refresh', async ({ request }) => {
+      refreshes.push(await request.json());
+      return ok({ accessToken: 'token-2', refreshToken: 'refresh-2' });
+    });
+    renderApp('/', { user: citizen });
+    onGet('/auth/me', (info) => (fresh(info) ? ok(citizen) : fail(401, 'UNAUTHENTICATED')));
+    onGet('/requests/mine', (info) =>
+      fresh(info) ? page([reportItem]) : fail(401, 'UNAUTHENTICATED'),
+    );
+    onGet('/jobs/claimed', (info) => (fresh(info) ? page([]) : fail(401, 'UNAUTHENTICATED')));
+
+    expect(await screen.findByText('Block 13, Gulshan')).toBeVisible();
+    expect(refreshes).toEqual([{ refreshToken: 'refresh-1' }]);
+    expect(getSession()).toEqual({
+      accessToken: 'token-2',
+      refreshToken: 'refresh-2',
+      user: citizen,
+    });
+  });
+
+  it('uses the token that another tab already fetched', async () => {
+    renderApp('/activity', { user: citizen });
+    const newer = { accessToken: 'token-2', refreshToken: 'refresh-2', user: citizen };
+    localStorage.setItem('saaf-karachi.session', JSON.stringify(newer));
+    onGet('/requests/mine', ({ request }) =>
+      request.headers.get('authorization') === 'Bearer token-2'
+        ? page([reportItem])
+        : fail(401, 'UNAUTHENTICATED'),
+    );
+    expect(await screen.findByText('Block 13, Gulshan')).toBeVisible();
+    expect(getSession()?.refreshToken).toBe('refresh-2');
+  });
+
+  it('ends when the refresh is refused, and returns to login (T23)', async () => {
     onGet('/requests/mine', () => fail(401, 'UNAUTHENTICATED'));
+    onPost('/auth/refresh', () => fail(401, 'UNAUTHENTICATED'));
     const { url } = renderApp('/activity', { user: citizen });
     await waitFor(() => expect(url()).toBe('/login?next=%2Factivity'));
     expect(getSession()).toBeNull();
     expect(await screen.findByText('Please log in again.')).toBeVisible();
   });
 
-  it('logout clears the session and the report draft', async () => {
+  it('survives a refresh that fails for another reason', async () => {
+    onGet('/requests/mine', () => fail(401, 'UNAUTHENTICATED'));
+    onPost('/auth/refresh', () => fail(500, 'INTERNAL_ERROR'));
+    const { url } = renderApp('/activity', { user: citizen });
+    expect(await screen.findByText('Server problem. Please try again.')).toBeVisible();
+    expect(url()).toBe('/activity');
+    expect(getSession()).not.toBeNull();
+  });
+
+  it.each([
+    ['accepts it', () => ok(null)],
+    ['is unavailable', () => fail(500, 'INTERNAL_ERROR')],
+  ])('logout tells the server and clears this device when the server %s', async (_, answer) => {
+    let body: unknown;
+    onPost('/auth/logout', async ({ request }) => {
+      body = await request.json();
+      return answer();
+    });
     sessionStorage.setItem('saaf-karachi.report-draft', '{}');
     const { user, url } = renderApp('/profile', { user: citizen });
     expect(await screen.findByText('ali@example.com')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(url()).toMatch(/^\/login/));
+    expect(body).toEqual({ refreshToken: 'refresh-1' });
     expect(getSession()).toBeNull();
     expect(sessionStorage.getItem('saaf-karachi.report-draft')).toBeNull();
   });
+});
 
-  it('keeps staff out of citizen screens', async () => {
-    renderApp('/report', { user: { ...citizen, role: 'ADMIN' } });
+describe('navigation by role', () => {
+  const linksOf = async (role: User['role']) => {
+    renderApp('/profile', { user: { ...citizen, role } });
+    const nav = await screen.findByRole('navigation', { name: 'Main menu' });
+    return within(nav)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+  };
+
+  it('gives citizens reports and clean-ups', async () => {
+    expect(await linksOf('CITIZEN')).toEqual([
+      '/report',
+      '/',
+      '/cleanups',
+      '/activity',
+      '/heat',
+      '/map',
+      '/profile',
+    ]);
+  });
+
+  it('gives admins the places', async () => {
+    expect(await linksOf('ADMIN')).toEqual(['/', '/admin/places', '/heat', '/map', '/profile']);
+  });
+
+  it.each(['SUPERVISOR', 'TEAM_HEAD'] as const)('gives a %s only what exists', async (role) => {
+    expect(await linksOf(role)).toEqual(['/', '/heat', '/map', '/profile']);
+  });
+
+  it.each([
+    ['/report', 'ADMIN'],
+    ['/cleanups', 'SUPERVISOR'],
+    ['/admin/places', 'CITIZEN'],
+    ['/admin/places', 'SUPERVISOR'],
+  ] as const)('keeps %s closed for a %s', async (path, role) => {
+    renderApp(path, { user: { ...citizen, role } });
     expect(await screen.findByRole('heading', { name: 'Not allowed' })).toBeVisible();
+  });
+
+  it('uses the bottom bar and a menu on a phone', async () => {
+    setDesktop(false);
+    const { user } = renderApp('/profile', { user: citizen });
+    expect(await screen.findByRole('navigation', { name: 'Quick menu' })).toBeVisible();
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Open the menu' }));
+    expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeVisible();
   });
 });

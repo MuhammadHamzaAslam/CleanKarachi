@@ -3,9 +3,13 @@ import type { Photo } from '@/shared/domain/schemas';
 import { thumbnailUrl } from '@/shared/utils/photo';
 
 /** Square list thumbnail. Decorative: the card text says what it is. */
-export function CardPhoto({ photo }: { photo: Photo | undefined }) {
+export function CardPhoto({ photo, small }: { photo: Photo | undefined; small?: boolean }) {
   return (
-    <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-button)] bg-line text-muted">
+    <span
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-button)] bg-line text-muted ${
+        small ? 'size-14' : 'size-20'
+      }`}
+    >
       {photo ? (
         <img
           src={thumbnailUrl(photo.url, 200)}

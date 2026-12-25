@@ -2,11 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { useBlocker, useNavigate } from 'react-router-dom';
+import { RecyclablesCard } from '@/features/ai';
 import { isApiError } from '@/shared/api/errors';
 import { serverFieldNames } from '@/shared/api/fieldErrors';
 import { useErrorText } from '@/shared/api/useErrorText';
+import { flags } from '@/shared/config/flags';
 import { useLastLocation } from '@/shared/device/lastLocation';
 import { useOnline } from '@/shared/device/useOnline';
+import type { Recyclable } from '@/shared/domain/recyclable';
 import { CATEGORIES } from '@/shared/domain/schemas';
 import { fieldMessage, useT } from '@/shared/i18n';
 import { LocationPicker } from '@/shared/map/LocationPicker';
@@ -16,17 +19,20 @@ import {
   ConfirmSheet,
   FieldError,
   FormAlert,
+  PageHeader,
+  Panel,
   PhotoInput,
   TextArea,
   TextField,
   useToast,
 } from '@/shared/ui';
+import { DuplicateSuggestions } from '../components/DuplicateSuggestions';
 import { clearDraft, loadDraft, saveDraft } from '../draft';
 import { useCreateReport } from '../hooks';
 import { MAX_DESCRIPTION, reportFormSchema, type ReportFormValues } from '../schemas';
 
 // Screen order, which decides the first error to focus.
-const FIELDS = ['photos', 'location', 'address', 'category', 'description'] as const;
+const FIELDS = ['photos', 'category', 'description', 'location', 'address'] as const;
 type FieldName = (typeof FIELDS)[number];
 const SERVER_FIELDS: Record<string, FieldName> = {
   photos: 'photos',
@@ -46,7 +52,7 @@ function focusSection(name: FieldName): void {
   });
 }
 
-/** S05. One screen, no wizard. */
+/** S05. One screen, no wizard: what it is on the left, where it is on the right. */
 export function ReportScreen() {
   const t = useT();
   const errorText = useErrorText();
@@ -71,6 +77,9 @@ export function ReportScreen() {
   const { errors } = formState;
   const values = useWatch({ control });
   const { clientRequestId } = draft;
+  const photos = useWatch({ control, name: 'photos' });
+  const location = useWatch({ control, name: 'location' });
+  const [recyclables, setRecyclables] = useState<Recyclable[] | null>(null);
   const { address = '', category = null, description = '' } = values;
   const hasContent = Boolean(values.photos?.length || description.trim() || address.trim());
   const pending = createReport.isPending;
@@ -111,7 +120,7 @@ export function ReportScreen() {
   const onValid = (form: ReportFormValues) => {
     if (pending || submitted.current || !form.location || !form.category) return;
     createReport.mutate(
-      { ...form, location: form.location, category: form.category, clientRequestId },
+      { ...form, location: form.location, category: form.category, clientRequestId, recyclables },
       {
         onSuccess: ({ requestId }) => {
           submitted.current = true;
@@ -128,101 +137,131 @@ export function ReportScreen() {
     createReport.isError && !Object.keys(errors).length ? errorText(createReport.error) : null;
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => void handleSubmit(onValid, onInvalid)(event)}
-      className="flex flex-col gap-6"
-    >
-      <h1>{t('report.title')}</h1>
+    <form noValidate onSubmit={(event) => void handleSubmit(onValid, onInvalid)(event)}>
+      <div className="flex flex-col gap-5">
+        <PageHeader title={t('report.title')} description={t('report.intro')} />
+        <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Panel title={t('report.what')}>
+              <div className="flex flex-col gap-6">
+                <div id={sectionId('photos')} tabIndex={-1} className="outline-none">
+                  <Controller
+                    control={control}
+                    name="photos"
+                    render={({ field }) => (
+                      <PhotoInput
+                        label={t('report.photos')}
+                        value={field.value}
+                        onChange={(photos) => {
+                          field.onChange(photos);
+                          setRecyclables(null);
+                        }}
+                        disabled={pending}
+                        error={fieldMessage(t, errors.photos?.message)}
+                      />
+                    )}
+                  />
+                </div>
+                <div
+                  id={sectionId('category')}
+                  tabIndex={-1}
+                  className="flex flex-col gap-2 outline-none"
+                >
+                  <h3 className="text-sm font-semibold">{t('report.category')}</h3>
+                  <Controller
+                    control={control}
+                    name="category"
+                    render={({ field }) => (
+                      <ChipGroup
+                        label={t('report.category')}
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={CATEGORIES.map((value) => ({
+                          value,
+                          label: t(`category.${value}`),
+                        }))}
+                      />
+                    )}
+                  />
+                  {category === 'HAZARDOUS' ? (
+                    <p
+                      role="status"
+                      className="rounded-[var(--radius-button)] bg-yellow p-3 text-base font-semibold"
+                    >
+                      {t('report.hazardousWarning')}
+                    </p>
+                  ) : null}
+                  <FieldError message={fieldMessage(t, errors.category?.message)} />
+                </div>
+                <div id={sectionId('description')}>
+                  <TextArea
+                    label={t('report.description')}
+                    hint={`${description.length}/${MAX_DESCRIPTION}`}
+                    maxLength={MAX_DESCRIPTION}
+                    disabled={pending}
+                    error={fieldMessage(t, errors.description?.message)}
+                    {...register('description')}
+                  />
+                </div>
+              </div>
+            </Panel>
+            {flags.p1 ? (
+              <RecyclablesCard
+                key={photos.map((photo) => `${photo.name}-${photo.lastModified}`).join('|')}
+                photos={photos}
+                value={recyclables}
+                onChange={setRecyclables}
+              />
+            ) : null}
+          </div>
 
-      <div id={sectionId('photos')} tabIndex={-1} className="outline-none">
-        <Controller
-          control={control}
-          name="photos"
-          render={({ field }) => (
-            <PhotoInput
-              label={t('report.photos')}
-              value={field.value}
-              onChange={field.onChange}
-              disabled={pending}
-              error={fieldMessage(t, errors.photos?.message)}
-            />
-          )}
-        />
-      </div>
-
-      <div id={sectionId('location')} tabIndex={-1} className="flex flex-col gap-2 outline-none">
-        <h2>{t('report.where')}</h2>
-        <Controller
-          control={control}
-          name="location"
-          render={({ field }) => (
-            <LocationPicker
-              value={field.value}
-              onChange={field.onChange}
-              disabled={pending}
-              error={fieldMessage(t, errors.location?.message)}
-            />
-          )}
-        />
-      </div>
-
-      <div id={sectionId('address')}>
-        <TextField
-          label={t('report.address')}
-          autoComplete="off"
-          disabled={pending}
-          error={fieldMessage(t, errors.address?.message)}
-          {...register('address')}
-        />
-      </div>
-
-      <div id={sectionId('category')} tabIndex={-1} className="flex flex-col gap-2 outline-none">
-        <h2>{t('report.category')}</h2>
-        <Controller
-          control={control}
-          name="category"
-          render={({ field }) => (
-            <ChipGroup
-              label={t('report.category')}
-              value={field.value}
-              onChange={field.onChange}
-              options={CATEGORIES.map((value) => ({ value, label: t(`category.${value}`) }))}
-            />
-          )}
-        />
-        {category === 'HAZARDOUS' ? (
-          <p
-            role="status"
-            className="rounded-[var(--radius-button)] bg-yellow p-3 text-base font-semibold"
-          >
-            {t('report.hazardousWarning')}
-          </p>
-        ) : null}
-        <FieldError message={fieldMessage(t, errors.category?.message)} />
-      </div>
-
-      <div id={sectionId('description')}>
-        <TextArea
-          label={t('report.description')}
-          hint={`${description.length}/${MAX_DESCRIPTION}`}
-          maxLength={MAX_DESCRIPTION}
-          disabled={pending}
-          error={fieldMessage(t, errors.description?.message)}
-          {...register('description')}
-        />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {formLevelError ? <FormAlert>{formLevelError}</FormAlert> : null}
-        <Button type="submit" fullWidth loading={pending} disabled={!online}>
-          {t(pending ? 'report.sending' : 'report.send')}
-        </Button>
-        {pending || !online ? (
-          <p role="status" className="text-center text-sm text-muted">
-            {t(pending ? 'photo.uploading' : 'offline.submit')}
-          </p>
-        ) : null}
+          <div className="flex min-w-0 flex-col gap-5">
+            <Panel title={t('report.where')}>
+              <div className="flex flex-col gap-5">
+                <div id={sectionId('location')} tabIndex={-1} className="outline-none">
+                  <Controller
+                    control={control}
+                    name="location"
+                    render={({ field }) => (
+                      <LocationPicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        disabled={pending}
+                        error={fieldMessage(t, errors.location?.message)}
+                      />
+                    )}
+                  />
+                </div>
+                <div id={sectionId('address')}>
+                  <TextField
+                    label={t('report.address')}
+                    autoComplete="off"
+                    disabled={pending}
+                    error={fieldMessage(t, errors.address?.message)}
+                    {...register('address')}
+                  />
+                </div>
+              </div>
+            </Panel>
+            {flags.p1 ? <DuplicateSuggestions location={location} category={category} /> : null}
+            <div className="flex flex-col gap-3">
+              {formLevelError ? <FormAlert>{formLevelError}</FormAlert> : null}
+              <Button
+                type="submit"
+                className="min-h-14 text-lg"
+                loading={pending}
+                disabled={!online}
+              >
+                {t(pending ? 'report.sending' : 'report.send')}
+              </Button>
+              {pending || !online ? (
+                <p role="status" className="text-center text-sm text-muted">
+                  {t(pending ? 'photo.uploading' : 'offline.submit')}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
       </div>
 
       <ConfirmSheet

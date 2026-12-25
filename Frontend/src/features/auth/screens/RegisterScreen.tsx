@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { Link, useLocation } from 'react-router-dom';
 import { isApiError } from '@/shared/api/errors';
 import { useErrorText } from '@/shared/api/useErrorText';
 import { fieldMessage, useLanguage, useT } from '@/shared/i18n';
-import { Button, ChipGroup, FormAlert, TextField } from '@/shared/ui';
+import { Button, FormAlert, TextField } from '@/shared/ui';
+import { AuthPage } from '../components/AuthPage';
 import { PasswordField } from '../components/PasswordField';
 import { useRegister } from '../hooks';
 import { registerFormSchema } from '../schemas';
@@ -14,9 +15,9 @@ export function RegisterScreen() {
   const t = useT();
   const errorText = useErrorText();
   const { search } = useLocation();
-  const { language, setLanguage } = useLanguage();
+  const { language } = useLanguage();
   const registration = useRegister();
-  const { register, control, handleSubmit, formState } = useForm({
+  const { register, handleSubmit, formState } = useForm({
     resolver: zodResolver(registerFormSchema),
     defaultValues: { name: '', email: '', password: '', language },
   });
@@ -33,72 +34,55 @@ export function RegisterScreen() {
   );
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit((values) =>
-        registration.mutate(values, { onSuccess: () => setLanguage(values.language) }),
-      )}
-      className="flex flex-col gap-4 pt-4"
-    >
-      <h1>{t('auth.registerTitle')}</h1>
-      {registration.isError && !emailTaken ? (
-        <FormAlert>{errorText(registration.error)}</FormAlert>
-      ) : null}
-      <TextField
-        label={t('auth.name')}
-        autoComplete="name"
-        disabled={pending}
-        error={fieldMessage(t, errors.name?.message)}
-        {...register('name')}
-      />
-      <div className="flex flex-col">
-        <TextField
-          label={t('auth.email')}
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          disabled={pending}
-          error={
-            fieldMessage(t, errors.email?.message) ??
-            (emailTaken ? errorText(registration.error) : undefined)
-          }
-          {...register('email')}
-        />
-        {emailTaken ? <div>{loginLink(t('auth.login'))}</div> : null}
-      </div>
-      <PasswordField
-        autoComplete="new-password"
-        hint={t('auth.passwordHint')}
-        disabled={pending}
-        error={fieldMessage(t, errors.password?.message)}
-        {...register('password')}
-      />
-      <Controller
-        control={control}
-        name="language"
-        render={({ field }) => (
-          <div className="flex flex-col gap-1.5">
-            <p aria-hidden="true" className="text-sm font-semibold">
-              {t('auth.language')}
-            </p>
-            <ChipGroup
-              label={t('auth.language')}
-              value={field.value}
-              onChange={field.onChange}
-              options={[
-                { value: 'roman-ur', label: t('nav.languageRomanUrdu') },
-                { value: 'en', label: t('nav.languageEnglish') },
-              ]}
-            />
-          </div>
+    <AuthPage>
+      <form
+        noValidate
+        onSubmit={handleSubmit((values) =>
+          // The language the visitor is reading; the header has the switch.
+          registration.mutate({ ...values, language }),
         )}
-      />
-      <Button type="submit" fullWidth loading={pending}>
-        {t('auth.createAccount')}
-      </Button>
-      <p className="text-center text-base">
-        {t('auth.haveAccount')} {loginLink(t('auth.login'))}
-      </p>
-    </form>
+        className="flex flex-col gap-4"
+      >
+        <h1>{t('auth.registerTitle')}</h1>
+        {registration.isError && !emailTaken ? (
+          <FormAlert>{errorText(registration.error)}</FormAlert>
+        ) : null}
+        <TextField
+          label={t('auth.name')}
+          autoComplete="name"
+          disabled={pending}
+          error={fieldMessage(t, errors.name?.message)}
+          {...register('name')}
+        />
+        <div className="flex flex-col">
+          <TextField
+            label={t('auth.email')}
+            type="email"
+            inputMode="email"
+            autoComplete="username"
+            disabled={pending}
+            error={
+              fieldMessage(t, errors.email?.message) ??
+              (emailTaken ? errorText(registration.error) : undefined)
+            }
+            {...register('email')}
+          />
+          {emailTaken ? <div>{loginLink(t('auth.login'))}</div> : null}
+        </div>
+        <PasswordField
+          autoComplete="new-password"
+          hint={t('auth.passwordHint')}
+          disabled={pending}
+          error={fieldMessage(t, errors.password?.message)}
+          {...register('password')}
+        />
+        <Button type="submit" fullWidth loading={pending}>
+          {t('auth.createAccount')}
+        </Button>
+        <p className="text-base">
+          {t('auth.haveAccount')} {loginLink(t('auth.login'))}
+        </p>
+      </form>
+    </AuthPage>
   );
 }

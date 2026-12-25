@@ -8,9 +8,15 @@ export const userSchema = z.object({
   role: roleSchema,
   language: languageSchema,
 });
-export const sessionSchema = z.object({ accessToken: z.string().min(1), user: userSchema });
+/** CG-15. Each refresh token works once. */
+export const tokenPairSchema = z.object({
+  accessToken: z.string().min(1),
+  refreshToken: z.string().min(1),
+});
+export const sessionSchema = tokenPairSchema.extend({ user: userSchema });
 
 export type User = z.infer<typeof userSchema>;
+export type TokenPair = z.infer<typeof tokenPairSchema>;
 export type Session = z.infer<typeof sessionSchema>;
 
 // Messages are translation keys; the screens translate them.

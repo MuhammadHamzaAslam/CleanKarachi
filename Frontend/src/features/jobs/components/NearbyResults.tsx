@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { flattenPages } from '@/shared/api/pages';
+import { useIsDesktop } from '@/shared/device/useIsDesktop';
 import type { LatLng } from '@/shared/domain/schemas';
 import { useT } from '@/shared/i18n';
 import { LazyMap } from '@/shared/map/LazyMap';
+import { radiusZoom } from '@/shared/map/radius';
 import { Button, ButtonLink, EmptyState, LoadMore, QueryError, Skeleton } from '@/shared/ui';
 import { useNearbyJobs } from '../hooks';
 import { JobCard } from './JobCard';
@@ -10,12 +12,14 @@ import { JobCard } from './JobCard';
 type NearbyResultsProps = {
   location: LatLng;
   radiusM: number;
+  /** Phones show one at a time; a desktop shows both. */
   view: 'list' | 'map';
   onWiden: (() => void) | null;
 };
 
 export function NearbyResults({ location, radiusM, view, onWiden }: NearbyResultsProps) {
   const t = useT();
+  const isDesktop = useIsDesktop();
   const query = useNearbyJobs({ lat: location.lat, lng: location.lng, radiusM });
   const jobs = flattenPages(query.data);
   const [selectedId, setSelectedId] = useState<string>();
@@ -25,8 +29,9 @@ export function NearbyResults({ location, radiusM, view, onWiden }: NearbyResult
   if (query.isError && jobs.length === 0) {
     return <QueryError error={query.error} onRetry={() => void query.refetch()} />;
   }
-  if (jobs.length === 0) {
-    return (
+
+  const list =
+    jobs.length === 0 ? (
       <EmptyState
         title={t('jobs.empty')}
         action={
@@ -38,44 +43,61 @@ export function NearbyResults({ location, radiusM, view, onWiden }: NearbyResult
           </div>
         }
       />
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      {view === 'map' ? (
-        <>
-          <LazyMap
-            className="h-80"
-            label={t('jobs.mapLabel')}
-            center={location}
-            zoom={radiusM > 5000 ? 12 : radiusM > 2000 ? 13 : 14}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            pins={jobs.map((job) => ({
-              id: job.id,
-              position: job.location,
-              muted: !job.claimable,
-              label: t(`category.${job.category}`),
-            }))}
-          />
-          <div aria-live="polite">
-            {selected ? (
-              <JobCard job={selected} />
-            ) : (
-              <p className="text-sm text-muted">{t('jobs.mapHint')}</p>
-            )}
-          </div>
-        </>
-      ) : (
+    ) : (
+      <div className="flex flex-col gap-3">
         <ul className="flex flex-col gap-3">
           {jobs.map((job) => (
             <li key={job.id}>
-              <JobCard job={job} />
+              <JobCard
+                job={job}
+                selected={job.id === selectedId}
+                {...(isDesktop ? { onPointAt: () => setSelectedId(job.id) } : {})}
+              />
             </li>
           ))}
         </ul>
-      )}
+        <LoadMore query={query} />
+      </div>
+    );
+
+  const map = (
+    <LazyMap
+      wheelZoom={isDesktop}
+      className={isDesktop ? 'sticky top-20 h-[calc(100dvh-7rem)] max-h-[760px]' : 'h-96'}
+      label={t('jobs.mapLabel')}
+      center={location}
+      zoom={radiusZoom(radiusM)}
+      me={location}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      pins={jobs.map((job) => ({
+        id: job.id,
+        position: job.location,
+        kind: job.claimable ? ('job' as const) : ('blocked' as const),
+        label: t(`category.${job.category}`),
+      }))}
+    />
+  );
+
+  if (isDesktop) {
+    return (
+      <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5">
+        {list}
+        {map}
+      </div>
+    );
+  }
+  if (view === 'list' || jobs.length === 0) return list;
+  return (
+    <div className="flex flex-col gap-3">
+      {map}
+      <div aria-live="polite">
+        {selected ? (
+          <JobCard job={selected} />
+        ) : (
+          <p className="text-sm text-muted">{t('jobs.mapHint')}</p>
+        )}
+      </div>
       <LoadMore query={query} />
     </div>
   );

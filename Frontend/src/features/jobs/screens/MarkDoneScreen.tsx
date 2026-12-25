@@ -6,6 +6,8 @@ import { useT } from '@/shared/i18n';
 import {
   Button,
   FormAlert,
+  PageHeader,
+  Panel,
   PhotoInput,
   PhotoStrip,
   QueryError,
@@ -44,38 +46,48 @@ export function MarkDoneScreen() {
   const reason = !online ? 'offline.submit' : photos.length === 0 ? 'done.photoNeeded' : null;
 
   return (
-    <section className="flex flex-col gap-5">
-      <h1>{t('done.title')}</h1>
-      <div className="flex flex-col gap-2">
-        <h2>{t('photo.before')}</h2>
-        <PhotoStrip photos={job.photos} label={t('photo.before')} />
-      </div>
-      <PhotoInput
-        label={t('done.afterPhotos')}
-        value={photos}
-        onChange={setPhotos}
-        disabled={complete.isPending}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        back={{ to: detailPath, label: t(`category.${job.category}`) }}
+        title={t('done.title')}
+        description={job.address}
       />
-      {complete.isError ? <FormAlert>{errorText(complete.error)}</FormAlert> : null}
-      <Button
-        fullWidth
-        loading={complete.isPending}
-        disabled={reason !== null}
-        aria-describedby="done-reason"
-        onClick={() =>
-          complete.mutate(photos, {
-            onSuccess: () => {
-              showToast(t('done.success'));
-              void navigate(detailPath, { replace: true });
-            },
-          })
-        }
-      >
-        {t(complete.isPending ? 'report.sending' : 'done.submit')}
-      </Button>
-      <p id="done-reason" role="status" className="text-center text-sm text-muted">
-        {complete.isPending ? t('photo.uploading') : reason ? t(reason) : null}
-      </p>
-    </section>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <Panel title={t('photo.before')}>
+          <PhotoStrip photos={job.photos} label={t('photo.before')} />
+        </Panel>
+        <Panel title={t('photo.after')}>
+          <div className="flex flex-col gap-5">
+            <PhotoInput
+              label={t('done.afterPhotos')}
+              value={photos}
+              onChange={setPhotos}
+              disabled={complete.isPending}
+            />
+            {complete.isError ? <FormAlert>{errorText(complete.error)}</FormAlert> : null}
+            <div className="flex flex-col gap-2">
+              <Button
+                loading={complete.isPending}
+                disabled={reason !== null}
+                aria-describedby="done-reason"
+                onClick={() =>
+                  complete.mutate(photos, {
+                    onSuccess: () => {
+                      showToast(t('done.success'));
+                      void navigate(detailPath, { replace: true });
+                    },
+                  })
+                }
+              >
+                {t(complete.isPending ? 'report.sending' : 'done.submit')}
+              </Button>
+              <p id="done-reason" role="status" className="text-sm text-muted">
+                {complete.isPending ? t('photo.uploading') : reason ? t(reason) : null}
+              </p>
+            </div>
+          </div>
+        </Panel>
+      </div>
+    </div>
   );
 }

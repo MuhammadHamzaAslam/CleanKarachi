@@ -1,7 +1,7 @@
 import { env } from './env';
 
 /**
- * Feature flags. P1 starts only after the P0 golden path passes on the deployed URL.
+ * Feature flags. P1 is on unless VITE_FEATURE_P1=false.
  * P2 routes must not be registered at all while the flag is off (Section 10).
  */
 export const flags = {

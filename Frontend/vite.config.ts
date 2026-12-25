@@ -23,5 +23,7 @@ export default defineConfig({
     exclude: ['node_modules', 'dist', 'tests/e2e/**'],
     css: false,
     restoreMocks: true,
+    // Whole screens load on demand here, which is slow while other test files run.
+    testTimeout: 20_000,
   },
 });

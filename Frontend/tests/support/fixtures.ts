@@ -66,3 +66,31 @@ export const reportItem = {
   job: { status: 'OPEN' },
   createdAt: '2026-12-25T09:00:00.000Z',
 };
+
+export const waterPoint = {
+  id: 'place-1',
+  name: 'Demo Water Point',
+  type: 'WATER',
+  address: 'Block 13',
+  location: { lng: 67.11, lat: 24.93 },
+  distanceM: 320,
+  isDemo: true,
+};
+export const heat = {
+  level: 'NORMAL',
+  feelsLikeC: 27.4,
+  simulated: false,
+  advice: [],
+  places: [waterPoint],
+};
+export const adminPlace = {
+  id: 'place-1',
+  name: 'Water Point',
+  type: 'WATER',
+  address: 'Block 13',
+  location: { lng: 67.11, lat: 24.93 },
+  isActive: true,
+  isDemo: false,
+  createdAt: '2026-12-25T09:00:00.000Z',
+  updatedAt: '2026-12-25T09:00:00.000Z',
+};

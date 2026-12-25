@@ -27,7 +27,7 @@ export function TextArea({ label, error, hint, id, className, rows = 4, ...rest 
         aria-describedby={describedBy || undefined}
         className={cn(
           'w-full resize-y rounded-[var(--radius-button)] border bg-white px-3 py-2 text-base text-navy placeholder:text-muted/70 disabled:bg-ice disabled:opacity-70',
-          error ? 'border-red' : 'border-line',
+          error ? 'border-red' : 'border-line hover:border-muted',
         )}
         {...rest}
       />

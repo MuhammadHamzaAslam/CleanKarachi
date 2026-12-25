@@ -9,7 +9,7 @@ export type TextFieldProps = ComponentPropsWithRef<'input'> & {
 };
 
 const fieldBase =
-  'min-h-12 w-full rounded-[var(--radius-button)] border bg-white px-3 py-2 text-base text-navy placeholder:text-muted/70 disabled:bg-ice disabled:opacity-70';
+  'min-h-11 w-full pointer-coarse:min-h-12 rounded-[var(--radius-button)] border bg-white px-3 py-2 text-base text-navy placeholder:text-muted/70 disabled:bg-ice disabled:opacity-70';
 
 /** Label is always visible. Error sits under the field and is linked by aria-describedby. */
 export function TextField({ label, error, hint, id, className, ...rest }: TextFieldProps) {
@@ -28,7 +28,7 @@ export function TextField({ label, error, hint, id, className, ...rest }: TextFi
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={cn(fieldBase, error ? 'border-red' : 'border-line')}
+        className={cn(fieldBase, error ? 'border-red' : 'border-line hover:border-muted')}
         {...rest}
       />
       {hint ? (

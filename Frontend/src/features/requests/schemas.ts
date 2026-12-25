@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { UserLocation } from '@/shared/device/lastLocation';
+import { recyclableSchema } from '@/shared/domain/recyclable';
 import {
   categorySchema,
   jobStatusSchema,
@@ -35,6 +36,7 @@ export const reportDetailSchema = z.object({
   location: latLngSchema,
   status: requestStatusSchema,
   photos: z.array(photoSchema),
+  recyclables: z.array(recyclableSchema).default([]),
   rejectionReason: z.string().nullable(),
   createdAt: z.string(),
   job: z
@@ -48,6 +50,17 @@ export const reportDetailSchema = z.object({
     .nullable(),
 });
 
+/** CG-13. */
+export const duplicateSchema = z.object({
+  jobId: z.string(),
+  category: categorySchema,
+  distanceM: z.number(),
+  createdAt: z.string(),
+  status: jobStatusSchema,
+  photoUrl: z.string().optional(),
+});
+
+export type Duplicate = z.infer<typeof duplicateSchema>;
 export type CreatedReport = z.infer<typeof createdReportSchema>;
 export type ReportListItem = z.infer<typeof reportListItemSchema>;
 export type ReportDetail = z.infer<typeof reportDetailSchema>;

@@ -6,7 +6,7 @@ export type AuthContextValue = {
   /** Reports and clean-ups are for citizens only (backend plan B2). */
   isCitizen: boolean;
   signIn: (session: Session) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

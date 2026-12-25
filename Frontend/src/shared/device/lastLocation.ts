@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-export type UserLocation = { lat: number; lng: number; accuracyM?: number };
+export type UserLocation = {
+  lat: number;
+  lng: number;
+  accuracyM?: number;
+  /** Set when an area was chosen by name instead of a position. */
+  area?: string;
+};
 
 /** Kept in memory only, never in storage or the page URL (Section 4.5). */
 let current: UserLocation | null = null;

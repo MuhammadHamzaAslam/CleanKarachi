@@ -10,9 +10,10 @@ import { formatTimeLeft } from '@/shared/utils/format';
 import { useClaimJob, useReleaseJob } from '../hooks';
 import type { Job } from '../schemas';
 
+/** Stays above the bottom navigation on phones; a panel beside the photos on a desktop. */
 function Bar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-2 border-t border-line bg-white p-4 shadow-[var(--shadow-bar)]">
+    <div className="flex flex-col gap-3 border-line bg-white p-4 max-lg:sticky max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-lg:z-10 max-lg:order-last max-lg:-mx-4 max-lg:border-t max-lg:shadow-[var(--shadow-bar)] lg:rounded-[var(--radius-card)] lg:border lg:p-5">
       {children}
     </div>
   );
@@ -96,7 +97,7 @@ export function ClaimBar({ job }: { job: Job }) {
       <Bar>
         {alert}
         {job.claimExpiresAt ? (
-          <p className="text-center font-semibold">
+          <p className="font-display text-xl font-bold max-lg:text-center">
             {formatTimeLeft(job.claimExpiresAt, language)}
           </p>
         ) : null}
@@ -120,10 +121,7 @@ export function ClaimBar({ job }: { job: Job }) {
 
   if (job.status === 'OPEN') {
     return (
-      <p
-        role="note"
-        className="rounded-[var(--radius-button)] bg-yellow p-3 text-base font-semibold"
-      >
+      <p role="note" className="rounded-[var(--radius-card)] bg-yellow p-4 text-base font-semibold">
         {t('jobs.hazardousNote')}
       </p>
     );

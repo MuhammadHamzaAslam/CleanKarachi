@@ -6,10 +6,11 @@ import { authKeys } from '@/shared/api/queryKeys';
 import { setLastLocation } from '@/shared/device/lastLocation';
 import { useT } from '@/shared/i18n';
 import { useToast } from '@/shared/ui';
-import { getMe } from './api';
+import { getMe, logout } from './api';
 import { AuthContext, type AuthContextValue } from './context';
 import type { Session } from './schemas';
-import { getSession, saveSession, subscribeToSession } from './session';
+import './refresh';
+import { getLatestSession, getSession, saveSession, subscribeToSession } from './session';
 
 const ME_STALE_MS = 5 * 60_000;
 
@@ -35,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   );
 
-  const signOut = useCallback(() => {
+  const endLocally = useCallback(() => {
     saveSession(null);
     queryClient.clear();
     setLastLocation(null);
@@ -46,15 +47,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [queryClient]);
 
+  /** The server is told first, but the user is signed out here whatever it answers. */
+  const signOut = useCallback(async () => {
+    const latest = getLatestSession();
+    try {
+      if (latest) await logout(latest.refreshToken);
+    } catch {
+      // Offline or already ended. The refresh token then expires by itself.
+    }
+    endLocally();
+  }, [endLocally]);
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      // A wrong password is also a 401, but then there is no session to end.
       if (!getSession()) return;
-      signOut();
+      endLocally();
       showToast(t('errors.UNAUTHENTICATED'), 'error');
     });
     return () => setUnauthorizedHandler(null);
-  }, [signOut, showToast, t]);
+  }, [endLocally, showToast, t]);
 
   const user = session ? (me.data ?? session.user) : null;
   const value = useMemo<AuthContextValue>(

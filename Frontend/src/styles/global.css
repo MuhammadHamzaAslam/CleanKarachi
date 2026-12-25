@@ -22,19 +22,25 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    color: var(--color-navy);
+    text-wrap: balance;
   }
 
   h1 {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   h2 {
     font-size: 18px;
     font-weight: 600;
     line-height: 1.35;
+  }
+
+  @media (min-width: 1024px) {
+    h1 {
+      font-size: 32px;
+    }
   }
 
   /* Visible focus ring on every interactive element. */
@@ -56,6 +62,39 @@
   textarea {
     font-size: 16px; /* 16px stops iOS zoom on focus. */
   }
+}
+
+@layer components {
+  /*
+   * The painted border of Karachi's buses and trucks, in the app's own colours.
+   * The one decorative element: used once per screen at most.
+   */
+  .patti {
+    height: 16px;
+    background-color: var(--color-navy-deep);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16'%3E%3Cpath d='M0 1h64M0 15h64' stroke='%23ffc629' stroke-width='2'/%3E%3Cpath d='M16 3l7 5-7 5-7-5z' fill='%23b3261e'/%3E%3Cpath d='M16 5.6l3.4 2.4-3.4 2.4L12.6 8z' fill='%23ffc629'/%3E%3Cg fill='%230b7a3e'%3E%3Ccircle cx='48' cy='5' r='2.2'/%3E%3Ccircle cx='48' cy='11' r='2.2'/%3E%3Ccircle cx='45' cy='8' r='2.2'/%3E%3Ccircle cx='51' cy='8' r='2.2'/%3E%3C/g%3E%3Ccircle cx='48' cy='8' r='1.8' fill='%23fff'/%3E%3Cpath d='M30 8l2-2 2 2-2 2zM-2 8l2-2 2 2-2 2zM62 8l2-2 2 2-2 2z' fill='%23fff'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
+  }
+
+  /* On dark surfaces the green ring would disappear. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-yellow);
+  }
+}
+
+/* Leaflet's zoom buttons, matched to the app's controls. */
+.leaflet-container {
+  font-family: var(--font-body);
+}
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-button);
+  overflow: hidden;
+}
+.leaflet-bar a {
+  color: var(--color-navy);
 }
 
 @media (prefers-reduced-motion: reduce) {

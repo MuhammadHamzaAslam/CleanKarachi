@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react';
 import { useParams } from 'react-router-dom';
+import { RecyclableList } from '@/shared/domain/RecyclableList';
 import { RequestStatusBadge } from '@/shared/domain/StatusBadge';
 import { useT } from '@/shared/i18n';
 import { LazyMap } from '@/shared/map/LazyMap';
-import { Card, PhotoStrip, QueryError, Skeleton } from '@/shared/ui';
+import { PageHeader, Panel, PhotoStrip, QueryError, Skeleton } from '@/shared/ui';
 import { formatDateTime } from '@/shared/utils/format';
 import { useReport } from '../hooks';
 
@@ -39,64 +40,85 @@ export function ReportDetailScreen() {
 
   return (
     <article className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1>{t(`category.${report.category}`)}</h1>
-        <RequestStatusBadge status={report.status} jobStatus={job?.status} />
-      </div>
+      <PageHeader
+        back={{ to: '/activity', label: t('activity.reportsTab') }}
+        title={t(`category.${report.category}`)}
+        description={report.address}
+        badge={<RequestStatusBadge status={report.status} jobStatus={job?.status} />}
+      />
 
       {report.rejectionReason ? (
-        <Card className="border-red/40">
+        <section className="rounded-[var(--radius-card)] border border-red/40 bg-red-soft p-4">
           <h2>{t('reports.rejected')}</h2>
           <p>{report.rejectionReason}</p>
-        </Card>
+        </section>
       ) : null}
 
-      {afterPhotos.length > 0 ? (
-        <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border-2 border-green bg-white p-4">
-          <h2>{t('reports.proof')}</h2>
-          <div className="flex flex-col gap-2">
-            <h3 className="font-semibold">{t('photo.after')}</h3>
-            <PhotoStrip photos={afterPhotos} label={t('photo.after')} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <h3 className="font-semibold">{t('photo.before')}</h3>
-            <PhotoStrip photos={report.photos} label={t('photo.before')} />
-          </div>
-        </section>
-      ) : (
-        <PhotoStrip photos={report.photos} label={t('photo.before')} />
-      )}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          {afterPhotos.length > 0 ? (
+            <Panel title={t('reports.proof')} className="border-2 border-green!">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                  <h3 className="font-semibold">{t('photo.before')}</h3>
+                  <PhotoStrip photos={report.photos} label={t('photo.before')} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h3 className="font-semibold">{t('photo.after')}</h3>
+                  <PhotoStrip photos={afterPhotos} label={t('photo.after')} />
+                </div>
+              </div>
+            </Panel>
+          ) : (
+            <Panel title={t('photo.before')}>
+              <PhotoStrip photos={report.photos} label={t('photo.before')} />
+            </Panel>
+          )}
+          <Panel title={t('report.description')}>
+            <p className="whitespace-pre-wrap break-words text-lg">{report.description}</p>
+          </Panel>
+          {report.recyclables.length > 0 ? (
+            <Panel title={t('ai.title')} description={t('ai.label')}>
+              <RecyclableList items={report.recyclables} />
+            </Panel>
+          ) : null}
+        </div>
 
-      <section className="flex flex-col gap-2">
-        <h2>{t('reports.progress')}</h2>
-        <ol className="flex flex-col gap-3">
-          {steps.map((step) => (
-            <li key={step.label} className="flex items-start gap-3">
-              <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-green text-white">
-                <Check className="size-4" aria-hidden="true" />
-              </span>
-              <span className="flex flex-1 flex-wrap justify-between gap-x-3">
-                <span className="font-semibold">{step.label}</span>
-                <time dateTime={step.at} className="text-sm text-muted">
-                  {formatDateTime(step.at)}
-                </time>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2>{t('report.description')}</h2>
-        <p className="whitespace-pre-wrap break-words">{report.description}</p>
-        {report.address ? <p className="break-words text-muted">{report.address}</p> : null}
-        <LazyMap
-          className="h-48"
-          label={t('location.mapLabel')}
-          center={report.location}
-          pins={[{ id: report.id, position: report.location, label: t('location.pin') }]}
-        />
-      </section>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Panel title={t('reports.progress')}>
+            <ol className="flex flex-col">
+              {steps.map((step, index) => (
+                <li key={step.label} className="relative flex items-start gap-3 pb-5 last:pb-0">
+                  {index < steps.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-3 top-7 w-0.5 -translate-x-1/2 bg-green"
+                    />
+                  ) : null}
+                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-green text-white">
+                    <Check className="size-4" aria-hidden="true" />
+                  </span>
+                  <span className="flex flex-col">
+                    <span className="font-semibold">{step.label}</span>
+                    <time dateTime={step.at} className="text-sm text-muted">
+                      {formatDateTime(step.at)}
+                    </time>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+          <Panel flush title={t('report.where')}>
+            <LazyMap
+              bare
+              className="h-64"
+              label={t('location.mapLabel')}
+              center={report.location}
+              pins={[{ id: report.id, position: report.location, label: t('location.pin') }]}
+            />
+          </Panel>
+        </div>
+      </div>
     </article>
   );
 }

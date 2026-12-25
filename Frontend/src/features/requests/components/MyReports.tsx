@@ -2,7 +2,7 @@ import { flattenPages } from '@/shared/api/pages';
 import { useT } from '@/shared/i18n';
 import { ButtonLink, EmptyState, LoadMore, QueryError, Skeleton } from '@/shared/ui';
 import { useMyReports } from '../hooks';
-import { ReportCard } from './ReportCard';
+import { ReportRow } from './ReportRow';
 
 /** S06. */
 export function MyReports() {
@@ -23,11 +23,11 @@ export function MyReports() {
     );
   }
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-white">
         {reports.map((report) => (
           <li key={report.id}>
-            <ReportCard report={report} />
+            <ReportRow report={report} />
           </li>
         ))}
       </ul>
