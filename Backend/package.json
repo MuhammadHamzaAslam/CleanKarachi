@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "check:production": "node src/scripts/check-production.js",
     "seed": "node src/scripts/seed.js",
+    "openapi": "node src/scripts/openapi.js",
     "lint": "eslint .",
     "test": "node --test \"tests/**/*.test.js\""
   },
@@ -36,6 +37,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@seriousme/openapi-schema-validator": "^2.12.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "mongodb-memory-server": "^12.1.0"

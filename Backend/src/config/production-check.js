@@ -43,6 +43,9 @@ const checkProductionConfig = (source) => {
   if (env.TRUST_PROXY_HOPS === 0) {
     warnings.push("TRUST_PROXY_HOPS is 0: behind a hosting proxy, all visitors would share one rate limit");
   }
+  if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
+    warnings.push("GEMINI_API_KEY or GEMINI_MODEL is missing: recyclable detection will answer AI_UNAVAILABLE");
+  }
   if (env.DEMO_MODE) {
     warnings.push("DEMO_MODE is on: anyone can request simulated heat, which is marked as simulated");
   }

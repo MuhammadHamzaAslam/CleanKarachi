@@ -5,7 +5,7 @@ const { loadPhotos } = require("../media/media.service");
 const { getPublicReports } = require("../requests/request-lookup.service");
 const { JOB_STATUSES } = require("./job.constants");
 const { Job } = require("./job.model");
-const { availableJobsFilter, claimedJobsFilter, visibleJobsFilter } = require("./job.rules");
+const { availableJobsFilter, claimedJobsFilter, isClaimExpired, publicJobsFilter, visibleJobsFilter } = require("./job.rules");
 const { toJobSummary } = require("./job.serializer");
 
 // A job shows the details of its first linked request.
@@ -35,6 +35,18 @@ const listNearbyJobs = async ({ viewerId, query }) => {
   return { data: await summarizeJobs(items, { viewerId, now }), meta };
 };
 
+// The little a guest may know about jobs around a point, nearest first.
+const listPublicJobs = async (query) => {
+  const now = new Date();
+  const { items } = await findNearby(Job, { filter: publicJobsFilter(), query });
+  return items.map((job) => ({
+    id: String(job._id),
+    status: isClaimExpired(job, now) ? JOB_STATUSES.OPEN : job.status,
+    category: job.category,
+    location: job.location,
+  }));
+};
+
 // CG-11, latest first.
 const listClaimedJobs = async ({ viewerId, query }) => {
   const now = new Date();
@@ -57,4 +69,4 @@ const getVisibleJob = async ({ viewerId, jobId }) => {
   return getJobSummary(job, viewerId);
 };
 
-module.exports = { getJobSummary, getVisibleJob, listClaimedJobs, listNearbyJobs };
+module.exports = { getJobSummary, getVisibleJob, listClaimedJobs, listNearbyJobs, listPublicJobs };

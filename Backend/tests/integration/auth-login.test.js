@@ -26,17 +26,17 @@ test("logs in with the exact CG-01 shape", async () => {
 
   assert.equal(status, 200);
   assert.deepEqual(Object.keys(body).sort(), ["data", "success"]);
-  assert.deepEqual(Object.keys(body.data).sort(), ["accessToken", "user"]);
+  assert.deepEqual(Object.keys(body.data).sort(), ["accessToken", "refreshToken", "user"]);
   assert.deepEqual(body.data.user, registered.body.data.user);
   assert.deepEqual(Object.keys(body.data.user), ["id", "name", "email", "role", "language"]);
 });
 
-test("the access token is HS256, lasts one day and carries only the user id", async () => {
+test("the access token is HS256, lasts 15 minutes and carries only the user id", async () => {
   const { body } = await login({ email: EMAIL, password: PASSWORD });
   const { header, payload } = jwt.verify(body.data.accessToken, process.env.JWT_ACCESS_SECRET, { complete: true });
 
   assert.equal(header.alg, "HS256");
-  assert.equal(payload.exp - payload.iat, 24 * 60 * 60);
+  assert.equal(payload.exp - payload.iat, 15 * 60);
   assert.deepEqual(Object.keys(payload).sort(), ["exp", "iat", "sub"]);
   assert.equal(payload.sub, body.data.user.id);
 });

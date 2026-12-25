@@ -28,4 +28,14 @@ const toRequestDetail = (request, { job, photos }) => ({
   job: job ?? null,
 });
 
-module.exports = { toRequestDetail, toRequestListItem };
+// CG-13. Neither the reporter nor the description or address is included.
+const toDuplicateSuggestion = (request, { job, photo }) => ({
+  jobId: String(request.jobId),
+  category: request.category,
+  distanceM: Math.round(request.distanceM),
+  createdAt: request.createdAt,
+  status: job.status,
+  photoUrl: photo?.url,
+});
+
+module.exports = { toDuplicateSuggestion, toRequestDetail, toRequestListItem };

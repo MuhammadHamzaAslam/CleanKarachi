@@ -2,7 +2,7 @@
 
 Express API with MongoDB. It is plain JavaScript (CommonJS), so there is no build step and no typecheck.
 
-- [API reference](docs/api.md)
+- [API reference](docs/api.md), and the same as an [OpenAPI 3.1 file](docs/openapi.json) for tools
 - [Production readiness, release and rollback](docs/production.md)
 - Task reports: `docs/reports/`
 
@@ -69,18 +69,19 @@ Then use `MONGODB_URI=mongodb://127.0.0.1:27017/saaf-karachi?replicaSet=rs0`. Us
 | `npm start`    | Starts the server                                         |
 | `npm run seed` | Adds missing sample places; refused in production         |
 | `npm run lint` | ESLint                                                    |
+| `npm run openapi` | Rewrites `docs/openapi.json`; run it after changing a route |
 | `npm run check:production` | Tells whether a production start would be allowed; starts nothing |
 | `npm test`     | All tests                                                 |
 
 ### Tests
 
-`npm test` starts its own temporary MongoDB and never uses the database in `.env`. The first run downloads MongoDB. Cloudinary and Open-Meteo are replaced by fakes.
+`npm test` starts its own temporary MongoDB and never uses the database in `.env`. The first run downloads MongoDB. Cloudinary, Open-Meteo and Gemini are replaced by fakes.
 
 | Folder              | What it covers                                                   |
 | ------------------- | ---------------------------------------------------------------- |
 | `tests/unit`        | Rules, schemas and adapters                                      |
 | `tests/integration` | The API and the database                                         |
-| `tests/e2e`         | The real server process: report to done, heat and places         |
+| `tests/e2e`         | The real server process: report to done, heat, places, AI outage |
 
 One file: `node --test tests/e2e/report-to-done.test.js`. A faster full run: `node --test --test-concurrency=4 "tests/**/*.test.js"`.
 
@@ -95,7 +96,7 @@ The server reads `.env` or real environment variables, which win. It refuses to 
 | `TRUST_PROXY_HOPS`      | No       | `0`                                           | Number of proxies in front of the server; most hosts need `1` |
 | `MONGODB_URI`           | Yes      |                                               | Connection string of a replica set                            |
 | `JWT_ACCESS_SECRET`     | Yes      |                                               | Signs access tokens                                           |
-| `JWT_REFRESH_SECRET`    | Yes      |                                               | Reserved for refresh tokens (P1); must already be set         |
+| `JWT_REFRESH_SECRET`    | Yes      |                                               | Protects stored refresh tokens; changing it ends all sessions |
 | `CORS_ORIGINS`          | No       | `http://localhost:8081,http://localhost:5173` | Frontend addresses, separated by commas, no trailing slash    |
 | `CLOUDINARY_CLOUD_NAME` | Reports  |                                               | Without the three Cloudinary values, photo uploads return 500 |
 | `CLOUDINARY_API_KEY`    | Reports  |                                               |                                                               |
@@ -103,8 +104,8 @@ The server reads `.env` or real environment variables, which win. It refuses to 
 | `DEMO_MODE`             | No       | `false`                                       | Allows `simulate` on `/heat`, and the seed                    |
 | `RELEASE_APPROVED_COMMIT` | Production |                                             | The commit that may run, see [releases](docs/production.md)   |
 | `RELEASE_COMMIT`        | No       |                                               | Only for hosts that deploy without git history                |
-| `GEMINI_API_KEY`        | No       |                                               | Not used yet                                                  |
-| `GEMINI_MODEL`          | No       |                                               | Not used yet                                                  |
+| `GEMINI_API_KEY`        | AI       |                                               | From Google AI Studio. Without both Gemini values, `/ai/recyclables` returns 502 and everything else works |
+| `GEMINI_MODEL`          | AI       |                                               | Id of a Gemini model that reads images and returns JSON       |
 | `EMAIL_PROVIDER_KEY`    | No       |                                               | Not used yet                                                  |
 
 ## When something fails
@@ -116,7 +117,13 @@ The server reads `.env` or real environment variables, which win. It refuses to 
 | Reports return 500                           | Cloudinary values are wrong, or MongoDB is not a replica set                |
 | The browser shows a CORS error               | The frontend address is not in `CORS_ORIGINS` (with the final S)            |
 | 429 `RATE_LIMITED` while testing             | A limit was reached; restarting the server resets the counters              |
+| `/ai/recyclables` returns 502                | A Gemini value is missing or wrong, or the quota is used up; the log shows `providerStatus` |
+| Everyone is signed out after 15 minutes      | The app does not use `POST /auth/refresh` yet                               |
 | `/heat` always says `UNKNOWN`                | The server cannot reach `api.open-meteo.com`                                |
+
+## Admin accounts
+
+`/admin/places` needs a user with role `ADMIN`. Registration only creates citizens and staff invitations are P2, so for now a person with database access changes `role` to `ADMIN` in the `users` collection of an account that registered normally.
 
 ## Code layout
 

@@ -5,7 +5,7 @@ const { CATEGORIES, MAX_DESCRIPTION_LENGTH, REQUEST_STATUSES, REQUEST_TYPES } = 
 
 const { ObjectId } = mongoose.Schema.Types;
 
-// Shape of the AI suggestion in plan H8. Nothing writes it before the AI phase.
+// The AI suggestion the citizen sent along (CG-12). Shown to them, never acted on.
 const recyclableSchema = new mongoose.Schema(
   { name: String, material: String, recyclable: Boolean, tip: String },
   { _id: false },

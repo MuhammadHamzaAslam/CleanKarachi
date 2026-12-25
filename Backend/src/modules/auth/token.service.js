@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const { getEnv } = require("../../config/env");
 
-const ACCESS_TOKEN_TTL = "1d"; // Plan K1: 1 day in P0, 15 minutes once refresh lands in P1.
+const ACCESS_TOKEN_TTL = "15m"; // Plan K1. Refresh tokens keep a user signed in.
 const ALGORITHM = "HS256";
 
 // Only the user id is signed. Role and status are read from the database.

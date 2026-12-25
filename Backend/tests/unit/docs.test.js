@@ -11,6 +11,7 @@ Object.assign(process.env, {
 
 const app = require("../../src/app");
 const { envSchema } = require("../../src/config/env");
+const { buildOpenApi } = require("../../src/openapi/spec");
 
 const ROOT = path.join(__dirname, "../..");
 const read = (file) => readFileSync(path.join(ROOT, file), "utf8");
@@ -39,8 +40,35 @@ const listRoutes = () => {
 
 test("the API reference lists exactly the implemented routes", () => {
   const routes = listRoutes();
-  assert.ok(routes.length >= 16);
+  assert.ok(routes.length >= 25);
   assert.deepEqual([...documentedRoutes].sort(), routes.sort());
+});
+
+const openapi = JSON.parse(read("docs/openapi.json"));
+const openapiRoutes = Object.entries(openapi.paths).flatMap(([url, item]) =>
+  Object.keys(item).map((method) => `${method.toUpperCase()} ${url.replaceAll(/\{(\w+)\}/g, ":$1")}`),
+);
+
+test("the OpenAPI file lists exactly the implemented routes", () => {
+  assert.deepEqual(openapiRoutes.sort(), listRoutes().sort());
+});
+
+test("the OpenAPI file is up to date; run npm run openapi if not", () => {
+  assert.deepEqual(openapi, JSON.parse(JSON.stringify(buildOpenApi())));
+});
+
+test("the OpenAPI file is valid", async () => {
+  const { Validator } = await import("@seriousme/openapi-schema-validator");
+  const result = await new Validator().validate(structuredClone(openapi));
+  assert.deepEqual(result, { valid: true });
+  const ids = Object.values(openapi.paths).flatMap((item) => Object.values(item).map(({ operationId }) => operationId));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("the OpenAPI file knows exactly the documented error codes", () => {
+  const codes = [...JSON.stringify(openapi).matchAll(/"code":\{"enum":\[([^\]]+)\]/g)].flatMap(([, group]) => JSON.parse(`[${group}]`));
+  const documented = [...api.matchAll(/^\| \d{3} +\| `([A-Z_]+)`/gm)].map(([, code]) => code);
+  assert.deepEqual([...new Set(codes)].sort(), documented.sort());
 });
 
 test("the API reference explains exactly the error codes in use", () => {

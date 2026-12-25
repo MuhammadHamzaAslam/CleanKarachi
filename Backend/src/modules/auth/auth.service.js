@@ -3,12 +3,14 @@ const { USER_ROLES, USER_STATUSES } = require("../users/user.constants");
 const { User } = require("../users/user.model");
 const { toAuthUser } = require("./auth.serializer");
 const { hashPassword, verifyPassword } = require("./password.service");
+const { endSession, rotateToken, startSession } = require("./session.service");
 const { signAccessToken } = require("./token.service");
 
 const MONGO_DUPLICATE_KEY = 11000;
 
-const createAuthResult = (user) => ({
+const createAuthResult = async (user) => ({
   accessToken: signAccessToken(user._id),
+  refreshToken: await startSession(user._id),
   user: toAuthUser(user),
 });
 
@@ -24,7 +26,7 @@ const registerCitizen = async ({ name, email, password, language }) => {
       role: USER_ROLES.CITIZEN,
       status: USER_STATUSES.ACTIVE,
     });
-    return createAuthResult(user);
+    return await createAuthResult(user);
   } catch (error) {
     // The unique index decides, so concurrent registrations cannot both succeed.
     if (error?.code === MONGO_DUPLICATE_KEY) {
@@ -46,4 +48,18 @@ const login = async ({ email, password }) => {
   return createAuthResult(user);
 };
 
-module.exports = { login, registerCitizen };
+const isActiveUser = async (userId, session) =>
+  (await User.exists({ _id: userId, status: USER_STATUSES.ACTIVE }).session(session)) !== null;
+
+// Unknown, expired, used and revoked tokens are indistinguishable.
+const refresh = async ({ refreshToken }) => {
+  const rotated = await rotateToken(refreshToken, isActiveUser);
+  if (!rotated) {
+    throw new AppError(401, "UNAUTHENTICATED", "Authentication required");
+  }
+  return { accessToken: signAccessToken(rotated.userId), refreshToken: rotated.refreshToken };
+};
+
+const logout = ({ userId, refreshToken }) => endSession({ userId, refreshToken });
+
+module.exports = { login, logout, refresh, registerCitizen };

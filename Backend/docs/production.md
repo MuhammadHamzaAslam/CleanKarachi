@@ -22,7 +22,7 @@ Status on 25 December 2026: **the code is ready for a first controlled release; 
 ### Not verified
 
 - The hosting platform, its proxy count, HTTPS and environment settings.
-- Real Cloudinary, Open-Meteo and Atlas. Tests use fakes and a local MongoDB.
+- Real Cloudinary, Open-Meteo, Gemini and Atlas. Tests use fakes and a local MongoDB.
 - Atlas backups. Check in Atlas whether your plan has any.
 - Behaviour under load, and the app on a real phone against a deployed server.
 
@@ -43,7 +43,8 @@ Status on 25 December 2026: **the code is ready for a first controlled release; 
 | 1000 requests per IP address in 15 minutes. People on one Wi-Fi or mobile network share an address. The project owner chose this number; the plan has none | Watch for 429 in the log during a large demo. The value is in `src/app.js` |
 | Rate limits and the weather cache live in memory                                                                                                                                              | Run one instance. The plan adds Redis later                                                     |
 | Files uploaded just before a crash can stay in Cloudinary without a record                                                                                                                    | Accept for now; the plan defines no cleanup job                                                 |
-| An access token stays valid for a day after logout                                                                                                                                            | Suspending the account ends access at once. Refresh tokens are P1                               |
+| An access token stays valid for up to 15 minutes after logout | Suspending the account ends access at once |
+| Access tokens last 15 minutes since SK-7. A frontend that does not call `/auth/refresh` signs people out that often | Release the frontend with refresh support (FE-7-2) together with this backend |
 | `DEMO_MODE=true` lets anyone request simulated heat                                                                                                                                           | It is always marked as simulated. Turn it off after the demo                                    |
 
 ## Release
@@ -121,7 +122,7 @@ Roll back when `/ready` fails after a release, when reports, claims or logins fa
 | Going back       | Verified from the SK-6 code to `914ab6e` (SK-4): the old version signed in the same user and claimed a report made by the new one                                            |
 | Going forward    | Verified afterwards: the new version finished that job, and the places were still there                                                                                      |
 | New data         | Kept. A rollback of the code never restores or removes data                                                                                                                  |
-| Secrets          | A changed `JWT_ACCESS_SECRET` signs everyone out. Nothing else is lost                                                                                                       |
+| Secrets          | A changed `JWT_ACCESS_SECRET` or `JWT_REFRESH_SECRET` signs everyone out. Nothing else is lost                                                                                                       |
 | Cloudinary       | Photo addresses are stored in full, so switching accounts does not move old photos. Keep the old account                                                                     |
 
 Limits:

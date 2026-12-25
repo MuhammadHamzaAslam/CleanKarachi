@@ -21,4 +21,6 @@ const loginBodySchema = z.object({
   password: z.string().min(1).max(1024),
 });
 
-module.exports = { loginBodySchema, registerBodySchema };
+const refreshTokenBodySchema = z.object({ refreshToken: z.string().min(1).max(512) });
+
+module.exports = { loginBodySchema, refreshTokenBodySchema, registerBodySchema };

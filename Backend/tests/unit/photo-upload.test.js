@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { after, before, test } = require("node:test");
 const express = require("express");
 const { errorHandler } = require("../../src/common/middleware/error-handler");
-const { MAX_PHOTO_BYTES, requirePhotos } = require("../../src/modules/media/photo-upload.middleware");
+const { MAX_FIELD_BYTES, MAX_PHOTO_BYTES, requireOnePhoto, requirePhotos } = require("../../src/modules/media/photo-upload.middleware");
 
 let server;
 let url;
@@ -10,6 +10,7 @@ let url;
 before(async () => {
   const app = express();
   app.post("/", requirePhotos, (req, res) => res.json({ count: req.files.length, body: req.body }));
+  app.post("/one", requireOnePhoto, (req, res) => res.json({ count: req.files.length }));
   app.use(errorHandler);
   server = await new Promise((resolve) => {
     const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
@@ -19,11 +20,11 @@ before(async () => {
 
 after(() => new Promise((resolve) => server.close(resolve)));
 
-const send = async (sizes, field = "photos", fields = {}) => {
+const send = async (sizes, field = "photos", fields = {}, path = "") => {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) form.append(key, value);
   for (const size of sizes) form.append(field, new Blob([Buffer.alloc(size)]), "photo.jpg");
-  const response = await fetch(url, { method: "POST", body: form });
+  const response = await fetch(`${url}${path}`, { method: "POST", body: form });
   return { status: response.status, body: await response.json() };
 };
 
@@ -59,5 +60,17 @@ test("rejects malformed multipart and non-multipart bodies with 400", async () =
 });
 
 test("rejects oversized text fields", async () => {
-  assert.equal((await send([1], "photos", { description: "x".repeat(9000) })).status, 400);
+  assert.equal((await send([1], "photos", { description: "x".repeat(MAX_FIELD_BYTES + 1) })).status, 400);
+});
+
+test("a single-photo route takes exactly one file, in its own field", async () => {
+  assert.deepEqual((await send([1], "photo", {}, "one")).body, { count: 1 });
+  for (const result of [
+    await send([], "photo", {}, "one"),
+    await send([1, 1], "photo", {}, "one"),
+    await send([1], "photos", {}, "one"),
+  ]) {
+    assert.equal(result.status, 400);
+    assert.deepEqual(result.body.error.details[0].path, ["photo"]);
+  }
 });

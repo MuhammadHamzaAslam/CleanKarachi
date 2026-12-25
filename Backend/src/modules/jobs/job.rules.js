@@ -33,6 +33,13 @@ const availableJobsFilter = (now) => ({
   ],
 });
 
+// Garbage that is still there, for the public map. Pickups are left out: their
+// location is someone's home.
+const publicJobsFilter = () => ({
+  kind: REQUEST_TYPES.GARBAGE_REPORT,
+  status: { $in: [JOB_STATUSES.OPEN, JOB_STATUSES.CLAIMED] },
+});
+
 // A claim this volunteer still holds.
 const activeClaimFilter = ({ volunteerId, now }) => ({ volunteerId, claimedAt: { $gt: claimCutoff(now) } });
 
@@ -66,5 +73,6 @@ module.exports = {
   isClaimable,
   isClaimExpired,
   isHeldBy,
+  publicJobsFilter,
   visibleJobsFilter,
 };

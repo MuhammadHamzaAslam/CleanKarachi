@@ -12,6 +12,8 @@ const ready = {
   CLOUDINARY_CLOUD_NAME: "cloud",
   CLOUDINARY_API_KEY: "key",
   CLOUDINARY_API_SECRET: "cloud-secret",
+  GEMINI_API_KEY: "gemini-key",
+  GEMINI_MODEL: "gemini-model",
 };
 const problems = (overrides) => checkProductionConfig({ ...ready, ...overrides }).problems;
 
@@ -46,6 +48,13 @@ test("warns about demo mode and an unset proxy count", () => {
   const { problems: found, warnings } = checkProductionConfig({ ...ready, DEMO_MODE: "true", TRUST_PROXY_HOPS: "0" });
   assert.deepEqual(found, []);
   assert.equal(warnings.length, 2);
+});
+
+test("missing Gemini settings are only a warning, because reports work without AI", () => {
+  for (const name of ["GEMINI_API_KEY", "GEMINI_MODEL"]) {
+    const { problems: found, warnings } = checkProductionConfig({ ...ready, [name]: "" });
+    assert.deepEqual([found.length, warnings.length], [0, 1], name);
+  }
 });
 
 test("never prints a value", () => {

@@ -26,7 +26,7 @@ test("registers a citizen with the exact CG-01 shape", async () => {
 
   assert.equal(status, 201);
   assert.deepEqual(Object.keys(body).sort(), ["data", "success"]);
-  assert.deepEqual(Object.keys(body.data).sort(), ["accessToken", "user"]);
+  assert.deepEqual(Object.keys(body.data).sort(), ["accessToken", "refreshToken", "user"]);
   assert.match(body.data.accessToken, /^[\w-]+\.[\w-]+\.[\w-]+$/);
   assert.deepEqual(body.data.user, {
     id: body.data.user.id,

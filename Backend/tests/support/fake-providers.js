@@ -1,10 +1,10 @@
 // Preloaded into the server process by server-process.js. It replaces only the
-// outermost edge, the network calls to Cloudinary and Open-Meteo, so the real
+// outermost edge, the network calls to Cloudinary, Open-Meteo and Gemini, so the real
 // adapters, cache and timeout run. The test process controls it over IPC.
 const { PassThrough } = require("node:stream");
 const { v2: cloudinary } = require("cloudinary");
 
-const state = { weather: { feelsLikeC: 30 }, storageDown: false };
+const state = { weather: { feelsLikeC: 30 }, ai: { mode: "unreachable" }, storageDown: false };
 const stored = new Set();
 let weatherCalls = 0;
 
@@ -26,7 +26,17 @@ cloudinary.uploader.upload_stream = ({ public_id: publicId }, callback) => {
 };
 cloudinary.uploader.destroy = async (publicId) => ({ result: stored.delete(publicId) ? "ok" : "not found" });
 
+const answerAsGemini = ({ mode, items }) => {
+  if (mode === "unreachable") throw new TypeError("fetch failed");
+  if (mode === "error") return Response.json({ error: { message: "secret ai detail" } }, { status: 503 });
+  const text = mode === "malformed" ? "secret ai answer" : JSON.stringify({ items });
+  return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+};
+
 globalThis.fetch = async (url, { signal } = {}) => {
+  if (new URL(url).origin === "https://generativelanguage.googleapis.com") {
+    return answerAsGemini(state.ai);
+  }
   if (new URL(url).origin !== "https://api.open-meteo.com") {
     throw new Error("Unexpected outbound request");
   }

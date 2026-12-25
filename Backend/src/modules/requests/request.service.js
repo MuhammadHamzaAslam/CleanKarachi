@@ -23,7 +23,7 @@ const findByClientRequestId = (citizenId, clientRequestId) => Request.findOne({ 
 const saveReport = ({ citizenId, report, media }) =>
   withTransaction(async (session) => {
     const requestId = new Types.ObjectId();
-    const { type, category, description, address, clientRequestId } = report;
+    const { type, category, description, address, clientRequestId, recyclables } = report;
     const location = toGeoPoint(report);
     const mediaIds = media.map((item) => item._id);
 
@@ -41,6 +41,7 @@ const saveReport = ({ citizenId, report, media }) =>
           mediaIds,
           jobId: job._id,
           clientRequestId,
+          recyclables,
         },
       ],
       { session },
