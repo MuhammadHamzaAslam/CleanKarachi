@@ -4,6 +4,7 @@ Express API with MongoDB. It is plain JavaScript (CommonJS), so there is no buil
 
 - [API reference](docs/api.md), and the same as an [OpenAPI 3.1 file](docs/openapi.json) for tools
 - [Production readiness, release and rollback](docs/production.md)
+- [Deploy to Google Cloud Run](docs/deploy-google-cloud.md)
 - Task reports: `docs/reports/`
 
 ## Run it locally

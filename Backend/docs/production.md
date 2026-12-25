@@ -1,6 +1,6 @@
 # Production readiness, release and rollback
 
-Status on 25 December 2026: **the code is ready for a first controlled release; no release has happened.** The hosting platform is not chosen, so nothing about it is verified.
+Status on 25 December 2026: **the code is ready for a first controlled release; no release has happened.** The backend goes to [Google Cloud Run](deploy-google-cloud.md); nothing about the real service is verified yet.
 
 ## Readiness
 
@@ -49,7 +49,7 @@ Status on 25 December 2026: **the code is ready for a first controlled release; 
 
 ## Release
 
-There is no automatic deployment: the repository has no CI/CD configuration. A person releases, and these steps always need the project owner's explicit approval:
+There is no automatic deployment: the repository has no CI/CD configuration. A person releases, by running `deploy/cloud-run.sh` and confirming its summary, which approves exactly that commit. These steps always need the project owner's explicit approval:
 
 - the production start of a new commit, or of an old one in a rollback
 - changing production settings or secrets

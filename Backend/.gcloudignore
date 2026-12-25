@@ -1,0 +1,7 @@
+# What `gcloud run deploy --source .` uploads: only what the Dockerfile needs.
+/*
+!/Dockerfile
+!/.dockerignore
+!/package.json
+!/package-lock.json
+!/src
